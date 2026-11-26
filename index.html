@@ -86,7 +86,8 @@ h1, h2, .acc-t { font-weight: 800 !important; letter-spacing: .02em; }
 /* ===== 空(背景) ===== */
 .sky { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden;
   background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 40%, var(--sky-bot) 78%); }
-.sun { position: absolute; top: calc(var(--safe-t) + 22px); right: 26px; width: 58px; height: 58px; border-radius: 50%;
+/* 太陽(月)は右上の角に少しはみ出させて、ボタンと重ならないように */
+.sky .sun { position: absolute; top: calc(var(--safe-t) - 18px); right: -18px; width: 84px; height: 84px; border-radius: 50%;
   background: radial-gradient(circle at 40% 40%, #FFF2B3, #FFD45C 60%); box-shadow: 0 0 0 10px rgba(255,214,92,.22), 0 0 60px 24px rgba(255,214,92,.35); }
 .cloud { position: absolute; width: 120px; height: 38px; border-radius: 99px; background: #fff; opacity: .9;
   animation: drift 22s ease-in-out infinite alternate; }
@@ -100,7 +101,7 @@ h1, h2, .acc-t { font-weight: 800 !important; letter-spacing: .02em; }
 @keyframes drift { from { translate: 0 0; } to { translate: 26px 0; } }
 .stars { display: none; }
 @media (prefers-color-scheme: dark) {
-  .sun { background: radial-gradient(circle at 35% 35%, #FFFBE6, #F3E6B0 70%); box-shadow: inset -12px -6px 0 rgba(0,0,0,.12), 0 0 50px 10px rgba(243,230,176,.18); }
+  .sky .sun { background: radial-gradient(circle at 35% 35%, #FFFBE6, #F3E6B0 70%); box-shadow: inset -12px -6px 0 rgba(0,0,0,.12), 0 0 50px 10px rgba(243,230,176,.18); }
   .cloud { opacity: .06 !important; }
   .stars { display: block; position: absolute; inset: 0;
     background-image:
@@ -312,7 +313,7 @@ input { font: inherit; color: inherit; }
 /* カレンダー */
 .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; background: var(--paper); border-radius: var(--r-lg); padding: var(--s3) var(--s2); box-shadow: var(--lift); margin-bottom: var(--s4); }
 .cal .wd { text-align: center; font-size: 11px; color: var(--ink-3); padding-bottom: 4px; font-weight: 600; }
-.cal .wd.sun { color: var(--over); } .cal .wd.sat { color: var(--accent); }
+.cal .wd.wd-sun { color: var(--over); } .cal .wd.wd-sat { color: var(--accent); }
 .cell { min-height: 62px; border-radius: 10px; padding: 4px 0; display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .cell.out { visibility: hidden; }
 .cell .dn { font: 500 13px var(--mono); width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; }
@@ -497,6 +498,8 @@ body { overflow-x: clip; }
 
 /* カレンダーは横スワイプで月を変える(縦スクロールはそのまま) */
 .cal { touch-action: pan-y; will-change: transform; }
+.month-nav .icon-btn { background: var(--paper); border-radius: 50%; box-shadow: var(--lift); -webkit-backdrop-filter: var(--glass); backdrop-filter: var(--glass); color: var(--ink); }
+.month-nav { gap: 8px; }
 
 /* トースト */
 .toast { position: fixed; left: 50%; bottom: calc(var(--safe-b) + 92px); transform: translate(-50%, 12px); background: var(--ink); color: var(--solid); padding: 10px 18px; border-radius: 99px; font-size: 14px; font-weight: 600; opacity: 0; transition: opacity .2s, transform .25s var(--ease); z-index: 50; pointer-events: none; white-space: nowrap; }
@@ -878,7 +881,7 @@ const isMove = t => t.type === 'transfer' || t.type === 'points' || t.type === '
 // !!! 保存キー KEY は絶対に変えない。変えるとスマホに入っているデータが読めなくなる !!!
 // データの形を変えるときは SCHEMA を1つ上げて、MIGRATIONS に「古い形 → 新しい形」の変換を足す。
 const KEY = 'pocket-kakeibo.v1';
-const APP_VERSION = '2026.11.27-5';
+const APP_VERSION = '2026.11.27-6';
 const SCHEMA = 5;
 const MIGRATIONS = {
   // v1 → v2: カテゴリ設定・口座まわりを追加(足りない値は withDefaults で補う)
@@ -1864,7 +1867,7 @@ function renderCalendar() {
   const ym = viewYM, dim = daysIn(ym), first = new Date(ym + '-01T00:00:00').getDay(), t = todayStr();
   if (ymOf(selDay) !== ym) selDay = ym === curYM() ? t : `${ym}-01`;
   const daily = dailyExp(ym), pays = payrollsIn(ym);
-  let h = WD.map((w, i) => `<div class="wd ${i === 0 ? 'sun' : i === 6 ? 'sat' : ''}" aria-hidden="true">${w}</div>`).join('');
+  let h = WD.map((w, i) => `<div class="wd ${i === 0 ? 'wd-sun' : i === 6 ? 'wd-sat' : ''}" aria-hidden="true">${w}</div>`).join('');
   for (let i = 0; i < first; i++) h += '<div class="cell out" aria-hidden="true"></div>';
   for (let d = 1; d <= dim; d++) {
     const ds = `${ym}-${pad(d)}`;
