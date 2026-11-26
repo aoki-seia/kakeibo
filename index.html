@@ -303,6 +303,12 @@ input { font: inherit; color: inherit; }
 .f-row input[type=text]:not([inputmode]) { font-family: var(--sans); }
 .f-row input[type=text] { text-align: right; width: 9em; }
 .f-time { display: flex; align-items: center; gap: 6px; }
+.stepper { display: flex; align-items: center; gap: 6px; }
+.stepper button { width: 38px; height: 38px; border-radius: 10px; background: var(--fill); font-size: 18px; font-weight: 600; flex: none; }
+.stepper button:active { background: var(--rule); }
+.f-row .stepper input { width: 3.6em !important; text-align: center !important; padding: 0 4px; }
+.stepper .u { font-size: 13px; color: var(--ink-2); white-space: nowrap; }
+h2[tabindex="-1"]:focus { outline: none; }
 .rate-row { gap: var(--s2) !important; }
 .f-row input.rate-name { flex: 1; width: auto; text-align: left; font-family: var(--sans); }
 .rate-row .icon-btn { width: 36px; height: 36px; flex: none; }
@@ -432,7 +438,7 @@ input { font: inherit; color: inherit; }
     </article>
   </div>
 
-  <div class="sec-head"><h2 id="monthTitle"></h2><span class="aside">今月の合計</span></div>
+  <div class="sec-head"><h2 id="monthTitle"></h2><button class="link" data-go="charts" style="min-height:32px;font-size:13px">分析を見る ›</button></div>
   <div class="panel">
     <div class="kv">
       <div><div class="l">支出</div><div class="v mono" id="mExp"></div></div>
@@ -467,6 +473,7 @@ input { font: inherit; color: inherit; }
 
 <!-- ===== 分析 ===== -->
 <section class="view" id="v-charts" aria-label="分析">
+  <button class="link" data-go="home" style="min-height:36px;margin-bottom:var(--s2)">‹ 今日に戻る</button>
   <div class="month-bar" data-month-bar></div>
   <div class="panel">
     <div class="sec-head"><h2>カテゴリ別</h2><span class="aside" id="catNote"></span></div>
@@ -490,9 +497,7 @@ input { font: inherit; color: inherit; }
 
 <!-- ===== お財布 ===== -->
 <section class="view" id="v-wallet" aria-labelledby="walletTitle">
-  <div class="month-bar"><h1 id="walletTitle">お財布</h1>
-    <button class="icon-btn" data-go="settings" aria-label="設定"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
-  </div>
+  <div class="month-bar"><h1 id="walletTitle">お財布</h1></div>
   <div class="panel owe" id="oweCard"></div>
   <div class="hint" id="walletHint" hidden>はじめに、それぞれの「合わせる」から今の残高を入力してください。あとは記録するたびに自動で増減します。</div>
   <div class="panel" id="acctList"></div>
@@ -500,8 +505,16 @@ input { font: inherit; color: inherit; }
 
 <!-- ===== 設定 ===== -->
 <section class="view" id="v-settings" aria-labelledby="setTitle">
-  <div class="month-bar"><h1 id="setTitle">設定</h1>
-    <button class="icon-btn" data-go="wallet" aria-label="お財布に戻る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="month-bar"><h1 id="setTitle">設定</h1></div>
+  <div class="panel">
+    <div class="sec-head"><h2>バイト先</h2><span class="aside">時給・締め日・給料日</span></div>
+    <div id="jobList"></div>
+    <button class="ce-add" data-job-new>＋ バイト先を追加</button>
+  </div>
+  <div class="panel">
+    <div class="sec-head"><h2>サブスク・固定費</h2><span class="aside mono" id="subTotal"></span></div>
+    <div id="subList"></div>
+    <button class="ce-add" data-sub-new>＋ サブスク・固定費を追加</button>
   </div>
   <div class="panel">
     <div class="row">
@@ -512,11 +525,6 @@ input { font: inherit; color: inherit; }
       <label for="quickOpen"><div class="l">開いたらすぐ入力</div><div class="d">アイコンをタップしてそのまま記録</div></label>
       <input class="switch" type="checkbox" role="switch" id="quickOpen">
     </div>
-  </div>
-  <div class="panel">
-    <div class="sec-head"><h2>バイト先</h2><span class="aside">時給・締め日・給料日</span></div>
-    <div id="jobList"></div>
-    <button class="ce-add" data-job-new>＋ バイト先を追加</button>
   </div>
   <div class="panel">
     <div class="sec-head"><h2>カテゴリ</h2><span class="aside">名前をタップで変更</span></div>
@@ -546,8 +554,8 @@ input { font: inherit; color: inherit; }
     <button class="tab" data-go="home" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-2-1.5L14 21l-2-1.5L10 21l-2-1.5L6 21z"/><path d="M9 8h6M9 12h6" stroke-linecap="round"/></svg>今日</button>
     <button class="tab" data-go="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>カレンダー</button>
     <button class="add" id="addBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>記録</button>
-    <button class="tab" data-go="charts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>分析</button>
     <button class="tab" data-go="wallet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.5A1.5 1.5 0 0 1 5.5 6H18a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 8l11-4 1 2"/><path d="M15.5 13h4.5v-3h-4.5a1.5 1.5 0 0 0 0 3z"/></svg>お財布</button>
+    <button class="tab" data-go="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>設定</button>
   </div>
 </nav>
 
@@ -599,12 +607,38 @@ input { font: inherit; color: inherit; }
   <div class="subs" id="shiftRates" role="radiogroup" aria-label="時給の種類" hidden></div>
   <div class="form">
     <div class="f-row"><label class="f-l" for="shiftDate">日付</label><input type="date" id="shiftDate"></div>
-    <div class="f-row"><label class="f-l" for="shiftStart">時間</label><span class="f-time"><input type="time" id="shiftStart" step="300" aria-label="開始"><span aria-hidden="true">–</span><input type="time" id="shiftEnd" step="300" aria-label="終了"></span></div>
-    <div class="f-row"><label class="f-l" for="shiftBreak">休憩</label><select id="shiftBreak"></select></div>
+    <div class="f-row"><label class="f-l" for="shiftHours">働いた時間<small>休憩を除く</small></label>
+      <span class="stepper"><button type="button" data-step="shiftHours:-0.5" aria-label="30分減らす">−</button><input type="text" inputmode="decimal" id="shiftHours"><span class="u">時間</span><button type="button" data-step="shiftHours:0.5" aria-label="30分増やす">＋</button></span></div>
+    <div class="f-row" id="nightRow"><label class="f-l" for="shiftNight">うち深夜<small>22時〜翌5時(25%増し)</small></label>
+      <span class="stepper"><button type="button" data-step="shiftNight:-0.5" aria-label="深夜を30分減らす">−</button><input type="text" inputmode="decimal" id="shiftNight"><span class="u">時間</span><button type="button" data-step="shiftNight:0.5" aria-label="深夜を30分増やす">＋</button></span></div>
     <div class="f-row"><input type="text" id="shiftMemo" placeholder="メモ(任意)" maxlength="40" aria-label="メモ" style="flex:1;text-align:left"></div>
   </div>
   <div class="calc-line" id="shiftCalc" aria-live="polite"></div>
   <button class="primary" id="shiftSave">シフトを記録</button>
+</div>
+
+<!-- ===== サブスク・固定費シート ===== -->
+<div class="sheet" id="subSheet" role="dialog" aria-modal="true" aria-labelledby="subTitle">
+  <div class="grab" aria-hidden="true"></div>
+  <div class="sheet-top"><h2 class="move-title" id="subTitle" tabindex="-1">サブスク・固定費</h2><span style="flex:1"></span>
+    <button class="del" id="subDel" hidden>削除</button>
+    <button class="icon-btn" data-close-panel aria-label="閉じる"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="form" style="margin-top:var(--s3)">
+    <div class="f-row"><label class="f-l" for="subName">名前</label><input type="text" id="subName" placeholder="例: FC代" maxlength="20"></div>
+    <div class="f-row"><label class="f-l" for="subAmount">金額</label><span class="f-yen">¥<input type="text" inputmode="numeric" id="subAmount" placeholder="1000"></span></div>
+  </div>
+  <div class="form">
+    <div class="f-row"><label class="f-l" for="subCycle">引き落とし</label><span class="f-time">
+      <select id="subCycle"><option value="monthly">毎月</option><option value="yearly">毎年</option></select>
+      <select id="subMonth" aria-label="月"></select><select id="subDay" aria-label="日"></select></span></div>
+    <div class="f-row"><label class="f-l" for="subPay">支払い方法</label><select id="subPay"><option value="card">楽天カード</option><option value="paypay">PayPay</option><option value="yucho">ゆうちょ</option><option value="cash">現金</option></select></div>
+    <div class="f-row"><label class="f-l" for="subCat">カテゴリ</label><select id="subCat"></select></div>
+    <div class="f-row"><label class="f-l" for="subStart">開始日<small>この日以降の引き落としを記録</small></label><input type="date" id="subStart"></div>
+    <div class="f-row" id="subActiveRow"><label class="f-l" for="subActive">自動で記録する<small>解約したらオフ</small></label><input type="checkbox" class="switch" role="switch" id="subActive"></div>
+  </div>
+  <p class="move-desc" id="subPreview"></p>
+  <button class="primary" id="subSave">保存する</button>
 </div>
 
 <!-- ===== バイト先シート ===== -->
@@ -732,8 +766,8 @@ const isMove = t => t.type === 'transfer' || t.type === 'points' || t.type === '
 // !!! 保存キー KEY は絶対に変えない。変えるとスマホに入っているデータが読めなくなる !!!
 // データの形を変えるときは SCHEMA を1つ上げて、MIGRATIONS に「古い形 → 新しい形」の変換を足す。
 const KEY = 'pocket-kakeibo.v1';
-const APP_VERSION = '2026.11.27';
-const SCHEMA = 4;
+const APP_VERSION = '2026.11.27-2';
+const SCHEMA = 5;
 const MIGRATIONS = {
   // v1 → v2: カテゴリ設定・口座まわりを追加(足りない値は withDefaults で補う)
   1: d => d,
@@ -741,6 +775,8 @@ const MIGRATIONS = {
   2: d => ({ ...d, jobs: Array.isArray(d.jobs) ? d.jobs : [], shifts: Array.isArray(d.shifts) ? d.shifts : [] }),
   // v3 → v4: バイト先ごとに時給の種類(rates)を持てるように。今の時給を「通常」として引き継ぐ
   3: d => ({ ...d, jobs: (d.jobs || []).map(j => Array.isArray(j.rates) && j.rates.length ? j : { ...j, rates: [{ id: 'r' + j.id, name: '通常', wage: j.wage || 0 }] }) }),
+  // v4 → v5: サブスク・固定費(subscriptions)を追加
+  4: d => ({ ...d, subscriptions: Array.isArray(d.subscriptions) ? d.subscriptions : [] }),
 };
 const DEFAULT_SETTINGS = { budget: 0, quickOpen: false, lastBackup: 0 };
 function withDefaults(s) {
@@ -752,7 +788,8 @@ function migrate(d) {
   let v = Number(d.v) || 1;
   while (v < SCHEMA) { d = (MIGRATIONS[v] || (x => x))(d); v++; }
   return { v: Math.max(v, Number(d.v) || 0), tx: d.tx, settings: withDefaults(d.settings),
-    jobs: Array.isArray(d.jobs) ? d.jobs : [], shifts: Array.isArray(d.shifts) ? d.shifts : [] };
+    jobs: Array.isArray(d.jobs) ? d.jobs : [], shifts: Array.isArray(d.shifts) ? d.shifts : [],
+    subscriptions: Array.isArray(d.subscriptions) ? d.subscriptions : [] };
 }
 let migrated = false;
 function load() {
@@ -768,7 +805,7 @@ function load() {
       return migrate(d);
     }
   } catch (e) {}
-  return { v: SCHEMA, tx: [], settings: withDefaults(), jobs: [], shifts: [] };
+  return { v: SCHEMA, tx: [], settings: withDefaults(), jobs: [], shifts: [], subscriptions: [] };
 }
 let db = load();
 function save() {
@@ -1121,6 +1158,7 @@ $('catEditor').addEventListener('click', e => {
 
 function renderSettings() {
   renderJobs();
+  renderSubs();
   renderCatEditor();
   $('budgetInput').value = db.settings.budget || '';
   $('quickOpen').checked = !!db.settings.quickOpen;
@@ -1444,7 +1482,7 @@ function go(name) {
   tab = name;
   if (viewYM > maxYM()) viewYM = curYM();
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + tab));
-  const navTab = tab === 'settings' ? 'wallet' : tab;
+  const navTab = tab === 'charts' ? 'home' : tab;
   document.querySelectorAll('.tab').forEach(b => { if (b.dataset.go === navTab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   window.scrollTo(0, 0);
   render();
@@ -1462,6 +1500,9 @@ document.addEventListener('click', e => {
   const rc = e.target.closest('[data-receive]');
   if (rc) { const [j, c] = rc.dataset.receive.split('|'); openReceive(j, c); return; }
   if (e.target.closest('[data-job-new]')) { openJob(null); return; }
+  if (e.target.closest('[data-sub-new]')) { openSub(null); return; }
+  const si = e.target.closest('[data-subitem]');
+  if (si) { openSub(subById(si.dataset.subitem)); return; }
   const jb = e.target.closest('[data-job]');
   if (jb) { openJob(jobById(jb.dataset.job)); return; }
   const ps = e.target.closest('#payStrip');
@@ -1524,7 +1565,7 @@ $('importFile').addEventListener('change', async e => {
     db = migrate({ v: d.v, tx: d.tx.map(t => ({ ...t, ...(t.type === 'adjust' ? { delta: Number(t.delta) } : { amount: Number(t.amount) }),
              ...(t.type === 'expense' || t.type === 'income' ? { category: String(t.category || 'その他') } : {}),
              memo: String(t.memo || ''), createdAt: t.createdAt || 0 })),
-           settings: d.settings, jobs: d.jobs, shifts: d.shifts });
+           settings: d.settings, jobs: d.jobs, shifts: d.shifts, subscriptions: d.subscriptions });
     save(); render(); toast('復元しました');
   } catch (err) { toast('このファイルは家計簿のバックアップではありません'); }
 });
@@ -1553,10 +1594,17 @@ const wageLabel = j => { const w = ratesOf(j).map(r => r.wage); const lo = Math.
 function shiftCalc(s) {
   const job = jobById(s.jobId);
   const wage = s.wage != null ? s.wage : (job ? job.wage : 0);
-  let a = toMin(s.start), b = toMin(s.end); if (b <= a) b += 1440;   // 日付またぎ
-  const work = Math.max(0, b - a - (s.breakMin || 0));
-  let night = 0;
-  if (job && job.night) for (const [x, y] of [[0, 300], [1320, 1740], [2760, 2880]]) night += Math.max(0, Math.min(b, y) - Math.max(a, x));
+  let work, night = 0;
+  if (s.hours != null) {
+    // 「何時間働いたか」で入力したシフト
+    work = Math.max(0, Math.round(Number(s.hours) * 60));
+    if (job && job.night) night = Math.round((Number(s.nightHours) || 0) * 60);
+  } else {
+    // 以前の「開始〜終了」で入力したシフト
+    let a = toMin(s.start), b = toMin(s.end); if (b <= a) b += 1440;
+    work = Math.max(0, b - a - (s.breakMin || 0));
+    if (job && job.night) for (const [x, y] of [[0, 300], [1320, 1740], [2760, 2880]]) night += Math.max(0, Math.min(b, y) - Math.max(a, x));
+  }
   night = Math.min(night, work);
   const base = wage * work / 60, nightPay = wage * 0.25 * night / 60, transport = job ? (job.transport || 0) : 0;
   return { work, night, wage, base, nightPay, transport, total: Math.floor(base + nightPay) + transport };
@@ -1640,16 +1688,19 @@ const payItem = p => `<div class="pay-item">
 
 function renderDay() {
   const ds = selDay;
-  const sh = db.shifts.filter(s => s.date === ds).sort((a, b) => a.start.localeCompare(b.start));
+  const sh = db.shifts.filter(s => s.date === ds).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
   const pays = payrollsIn(ymOf(ds)).filter(p => p.payDate === ds);
   const recs = sortTx(onDay(ds));
   $('dayTitle').textContent = dayLabel(ds);
   let h = pays.map(payItem).join('');
+  // 先の日付なら、その日のサブスク引き落とし予定
+  if (ds > todayStr()) h += subsDueOn(ds).map(s => `<div class="pay-item"><div><b>${esc(s.name)} の引き落とし予定</b><small>${PAY[s.pay] || ''}から自動で記録</small></div><div class="r"><span class="mono">−${yen(s.amount)}</span></div></div>`).join('');
   h += sh.map(s => {
     const j = jobById(s.jobId), c = shiftCalc(s);
-    return `<button class="shift" data-shift="${s.id}" aria-label="${esc(j ? j.name : '')} ${s.start}から${s.end} ${yen(c.total)}、タップして編集">
+    const when = s.hours != null ? `${hoursLabel(c.work)}${c.night ? ` うち深夜${hoursLabel(c.night)}` : ''}` : `${s.start}–${s.end}${s.breakMin ? ` 休憩${s.breakMin}分` : ''}`;
+    return `<button class="shift" data-shift="${s.id}" aria-label="${esc(j ? j.name : '')} ${hoursLabel(c.work)} ${yen(c.total)}、タップして編集">
       <i style="background:${jobColor(j)}"></i>
-      <span><b>${esc(j ? j.name : '(削除したバイト先)')}${j && ratesOf(j).length > 1 ? `<span style="font-weight:500;color:var(--ink-2)"> ・ ${esc(rateOf(j, s.rateId).name)}</span>` : ''}</b><small class="mono">${s.start}–${s.end}${s.breakMin ? ` 休憩${s.breakMin}分` : ''}${s.memo ? ` ・ ${esc(s.memo)}` : ''}</small></span>
+      <span><b>${esc(j ? j.name : '(削除したバイト先)')}${j && ratesOf(j).length > 1 ? `<span style="font-weight:500;color:var(--ink-2)"> ・ ${esc(rateOf(j, s.rateId).name)}</span>` : ''}</b><small class="mono">${when}${s.memo ? ` ・ ${esc(s.memo)}` : ''}</small></span>
       <span class="amt mono">${yen(c.total)}<small>${hoursLabel(c.work)}</small></span></button>`;
   }).join('');
   h += `<div class="day-actions"><button class="pill" data-add-shift>＋ シフト</button><button class="pill" data-add-rec>＋ 支出・収入</button></div>`;
@@ -1675,7 +1726,7 @@ function renderJobs() {
 }
 
 // パネル型シート(シフト・バイト先)の開閉
-const panelSheets = ['shiftSheet', 'jobSheet'];
+const panelSheets = ['shiftSheet', 'jobSheet', 'subSheet'];
 const openPanel = () => panelSheets.find(id => $(id).classList.contains('on'));
 function showPanel(id, focusEl) {
   lastFocus = document.activeElement;
@@ -1690,22 +1741,23 @@ document.querySelectorAll('[data-close-panel]').forEach(b => b.addEventListener(
 
 // シフト入力
 const sf = { id: null, jobId: null, rateId: null };
-const BREAKS = [0, 15, 30, 45, 60, 90, 120];
-$('shiftBreak').innerHTML = BREAKS.map(m => `<option value="${m}">${m ? m + '分' : 'なし'}</option>`).join('');
+const hrs = v => { const n = parseFloat(String(v).replace(/[^\d.]/g, '')); return isNaN(n) ? 0 : Math.round(n * 4) / 4; };  // 15分単位
+const fmtH = n => String(Math.round(n * 100) / 100);
 function lastShiftOf(jobId) { return db.shifts.filter(s => s.jobId === jobId).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))[0]; }
+// 前回と同じ時間・時給の種類を最初から入れておく
 function fillTimesFrom(jobId) {
   const l = lastShiftOf(jobId);
-  $('shiftStart').value = l ? l.start : '10:00';
-  $('shiftEnd').value = l ? l.end : '15:00';
-  $('shiftBreak').value = String(l ? l.breakMin || 0 : 0);
-  sf.rateId = rateOf(jobById(jobId), l && l.rateId).id;   // 前回と同じ時給の種類
+  const c = l ? shiftCalc(l) : null;
+  $('shiftHours').value = fmtH(c ? c.work / 60 : 4);
+  $('shiftNight').value = fmtH(c ? c.night / 60 : 0);
+  sf.rateId = rateOf(jobById(jobId), l && l.rateId).id;
 }
 function openShift(s, date) {
   if (!db.jobs.length) { toast('先にバイト先を登録してください'); openJob(null); return; }
   sf.id = s ? s.id : null;
   sf.jobId = s ? s.jobId : (jobById(db.settings.lastJob) ? db.settings.lastJob : db.jobs[0].id);
   $('shiftDate').value = s ? s.date : (date || todayStr());
-  if (s) { $('shiftStart').value = s.start; $('shiftEnd').value = s.end; $('shiftBreak').value = String(s.breakMin || 0); sf.rateId = rateOf(jobById(s.jobId), s.rateId).id; }
+  if (s) { const c = shiftCalc(s); $('shiftHours').value = fmtH(c.work / 60); $('shiftNight').value = fmtH(c.night / 60); sf.rateId = rateOf(jobById(s.jobId), s.rateId).id; }
   else fillTimesFrom(sf.jobId);
   $('shiftMemo').value = s ? (s.memo || '') : '';
   $('shiftDel').hidden = !s;
@@ -1719,8 +1771,9 @@ function shiftDraft() {
   const job = jobById(sf.jobId), rate = rateOf(job, sf.rateId);
   // 編集で同じバイト先・同じ種類なら、登録したときの時給のまま
   const same = old && old.jobId === sf.jobId && rateOf(job, old.rateId).id === rate.id && old.wage != null;
-  return { jobId: sf.jobId, rateId: rate.id, date: $('shiftDate').value || todayStr(), start: $('shiftStart').value, end: $('shiftEnd').value,
-    breakMin: Number($('shiftBreak').value) || 0, memo: $('shiftMemo').value.trim(),
+  const hours = hrs($('shiftHours').value);
+  return { jobId: sf.jobId, rateId: rate.id, date: $('shiftDate').value || todayStr(),
+    hours, nightHours: job && job.night ? Math.min(hours, hrs($('shiftNight').value)) : 0, memo: $('shiftMemo').value.trim(),
     wage: same ? old.wage : rate.wage };
 }
 function paintShift() {
@@ -1728,8 +1781,10 @@ function paintShift() {
   const rates = ratesOf(jobById(sf.jobId));
   $('shiftRates').hidden = rates.length < 2;
   $('shiftRates').innerHTML = rates.map(r => `<button class="sub" role="radio" aria-checked="${r.id === sf.rateId}" data-rate="${r.id}">${esc(r.name)} ${yen(r.wage)}</button>`).join('');
+  const job = jobById(sf.jobId);
+  $('nightRow').hidden = !(job && job.night);
   const d = shiftDraft();
-  if (!d.start || !d.end || d.start === d.end) { $('shiftCalc').textContent = '開始と終了の時刻を入れてください'; $('shiftSave').disabled = true; return; }
+  if (!(d.hours > 0)) { $('shiftCalc').textContent = '働いた時間を入れてください'; $('shiftSave').disabled = true; return; }
   const c = shiftCalc(d);
   $('shiftSave').disabled = c.work <= 0;
   $('shiftCalc').innerHTML = `${hoursLabel(c.work)} × ${yen(c.wage)} → <b>${yen(c.total)}</b>` +
@@ -1746,11 +1801,22 @@ $('shiftRates').addEventListener('click', e => {
   const b = e.target.closest('[data-rate]'); if (!b) return;
   sf.rateId = b.dataset.rate; paintShift();
 });
-['shiftStart', 'shiftEnd', 'shiftBreak', 'shiftDate'].forEach(id => $(id).addEventListener('input', paintShift));
+['shiftHours', 'shiftNight', 'shiftDate'].forEach(id => $(id).addEventListener('input', paintShift));
+// ＋/−ボタン(30分ずつ)
+$('shiftSheet').addEventListener('click', e => {
+  const b = e.target.closest('[data-step]'); if (!b) return;
+  const [id, step] = b.dataset.step.split(':');
+  $(id).value = fmtH(Math.max(0, Math.min(24, hrs($(id).value) + Number(step))));
+  paintShift();
+});
 $('shiftSave').addEventListener('click', () => {
   const d = shiftDraft(); const c = shiftCalc(d);
-  if (!d.start || !d.end || c.work <= 0) return;
-  if (sf.id) Object.assign(db.shifts.find(x => x.id === sf.id), d);
+  if (!(d.hours > 0) || c.work <= 0) return;
+  if (sf.id) {
+    const s = db.shifts.find(x => x.id === sf.id);
+    delete s.start; delete s.end; delete s.breakMin;   // 時間入力に置き換える
+    Object.assign(s, d);
+  }
   else db.shifts.push({ id: uid(), createdAt: Date.now(), ...d });
   db.settings.lastJob = d.jobId;
   save(); hidePanel('shiftSheet');
@@ -1843,6 +1909,112 @@ $('jobDel').addEventListener('click', () => {
   save(); hidePanel('jobSheet'); render(); toast('削除しました');
 });
 
+// ---------- サブスク・固定費 ----------
+// 引き落とし日が来たら、選んだ財源から自動で支出を記録する。
+// lastDue(最後に記録した引き落とし日)より後の分だけを記録するので、
+// 自動で入った記録を消しても、また作られることはない。
+const subById = id => db.subscriptions.find(s => s.id === id);
+const cycleLabel = s => s.cycle === 'yearly' ? `毎年${s.month}月${dayName(s.day)}` : `毎月${dayName(s.day)}`;
+// from〜to の間の引き落とし日
+function dueDates(s, from, to) {
+  const out = [];
+  for (let ym = ymOf(from); ym <= ymOf(to); ym = shiftYM(ym, 1)) {
+    if (s.cycle === 'yearly' && Number(ym.slice(5)) !== s.month) continue;
+    const d = clampDay(ym, s.day);
+    if (d >= from && d <= to && d >= s.start) out.push(d);
+  }
+  return out;
+}
+function nextDue(s) {
+  const t = todayStr(), from = s.lastDue && s.lastDue >= t ? s.lastDue : t;
+  const list = dueDates(s, from > s.start ? from : s.start, shiftYM(ymOf(from), 13) + '-31').filter(d => !s.lastDue || d > s.lastDue);
+  return list[0] || null;
+}
+const subsDueOn = date => db.subscriptions.filter(s => s.active && dueDates(s, date, date).length && (!s.lastDue || date > s.lastDue));
+function runSubscriptions() {
+  const t = todayStr(); let n = 0;
+  db.subscriptions.forEach(s => {
+    if (!s.active) return;
+    dueDates(s, s.start, t).filter(d => !s.lastDue || d > s.lastDue).forEach(d => {
+      db.tx.push({ id: uid(), createdAt: Date.now(), type: 'expense', amount: s.amount, category: s.category || 'サブスク', sub: s.name,
+        pay: s.pay, points: 0, date: d, memo: `${cycleLabel(s)}の自動記録`, subsc: { id: s.id, due: d } });
+      s.lastDue = d; n++;
+    });
+  });
+  if (n) { save(); setTimeout(() => toast(`サブスク・固定費を${n}件 自動で記録しました`), 400); }
+  return n;
+}
+function renderSubs() {
+  const list = db.subscriptions;
+  const monthly = list.filter(s => s.active).reduce((sum, s) => sum + (s.cycle === 'yearly' ? s.amount / 12 : s.amount), 0);
+  $('subTotal').textContent = list.length ? `月あたり ${yen(monthly)}` : '';
+  $('subList').innerHTML = list.length ? list.map(s => {
+    const nd = s.active ? nextDue(s) : null;
+    return `<button class="job-row" data-subitem="${s.id}"><i style="background:${s.active ? 'var(--accent)' : 'var(--rule)'}"></i>
+      <span><b>${esc(s.name)} <span class="mono" style="font-weight:500">${yen(s.amount)}</span></b>
+      <small>${cycleLabel(s)} ・ ${PAY[s.pay] || ''}${s.active ? (nd ? ` ・ 次回 ${md(nd)}` : '') : ' ・ 停止中'}</small></span>${chev}</button>`;
+  }).join('') : '<p class="note" style="margin:0">登録すると、引き落とし日に自動で支出として記録します。</p>';
+}
+
+let subf = null;
+const monthOpts = () => [...Array(12)].map((_, i) => `<option value="${i + 1}">${i + 1}月</option>`).join('');
+$('subMonth').innerHTML = monthOpts();
+$('subDay').innerHTML = [...Array(28)].map((_, i) => `<option value="${i + 1}">${i + 1}日</option>`).join('') + '<option value="31">末日</option>';
+function openSub(s) {
+  subf = s ? s.id : null;
+  const names = catNames('expense');
+  $('subCat').innerHTML = names.map(n => `<option>${esc(n)}</option>`).join('');
+  const v = s || { name: '', amount: '', cycle: 'monthly', month: new Date().getMonth() + 1, day: 27, pay: 'card', category: names.includes('サブスク') ? 'サブスク' : names[0], start: todayStr(), active: true };
+  $('subName').value = v.name; $('subAmount').value = v.amount || '';
+  $('subCycle').value = v.cycle; $('subMonth').value = String(v.month || 1); $('subDay').value = String(v.day);
+  $('subPay').value = v.pay; $('subCat').value = names.includes(v.category) ? v.category : names[0];
+  $('subStart').value = v.start; $('subActive').checked = !!v.active;
+  $('subActiveRow').hidden = !s; $('subDel').hidden = !s;
+  $('subTitle').textContent = s ? 'サブスク・固定費を編集' : 'サブスク・固定費を追加';
+  paintSub();
+  showPanel('subSheet', s ? null : $('subName'));
+}
+function subDraft() {
+  return { name: $('subName').value.trim(), amount: digits($('subAmount').value), cycle: $('subCycle').value,
+    month: Number($('subMonth').value), day: Number($('subDay').value), pay: $('subPay').value, category: $('subCat').value,
+    start: $('subStart').value || todayStr(), active: subf ? $('subActive').checked : true };
+}
+function paintSub() {
+  const d = subDraft();
+  $('subMonth').hidden = d.cycle !== 'yearly';
+  const old = subf ? subById(subf) : null;
+  const nd = nextDue({ ...d, lastDue: old ? old.lastDue : '' });
+  const past = !old ? dueDates(d, d.start, todayStr()).length : 0;
+  $('subPreview').textContent = !d.name || !d.amount ? '名前と金額を入れてください。'
+    : !d.active ? '停止中は記録しません。'
+    : `${nd ? `次は ${md(nd)}(${WD[new Date(nd + 'T00:00:00').getDay()]})に` : ''}${PAY[d.pay]}から ${yen(d.amount)} を自動で記録します。` +
+      (past ? ` 開始日から今日までの${past}回分も、保存するとすぐ記録します。` : '') +
+      (d.pay === 'card' ? ' 三菱UFJに戻す額にも足されます。' : '');
+  $('subSave').disabled = !d.name || !d.amount;
+}
+['subName', 'subAmount', 'subCycle', 'subMonth', 'subDay', 'subPay', 'subStart', 'subActive'].forEach(id => $(id).addEventListener('input', paintSub));
+$('subAmount').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 7); });
+$('subSave').addEventListener('click', () => {
+  const d = subDraft(); if (!d.name || !d.amount) return;
+  if (subf) {
+    const s = subById(subf);
+    // 開始日を前にずらしても、記録済みの分を二重に作らない
+    Object.assign(s, d);
+    toast('保存しました。次回の引き落としから新しい内容で記録します');
+  } else {
+    db.subscriptions.push({ id: uid(), lastDue: '', ...d });
+    toast(`「${d.name}」を登録しました`);
+  }
+  runSubscriptions();
+  save(); hidePanel('subSheet'); render();
+});
+$('subDel').addEventListener('click', () => {
+  const s = subById(subf); if (!s) return;
+  if (!confirm(`「${s.name}」を削除しますか?\nこれまでに自動で記録した支出は残ります。`)) return;
+  db.subscriptions = db.subscriptions.filter(x => x.id !== s.id);
+  save(); hidePanel('subSheet'); render(); toast('削除しました');
+});
+
 // 給料の受け取り
 function openReceive(jobId, closeYM) {
   const job = jobById(jobId); if (!job) return;
@@ -1864,7 +2036,7 @@ let toastT;
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2000); }
 
 // 日付が変わってから開いても「今日」を正しく
-document.addEventListener('visibilitychange', () => { if (!document.hidden && !sheetOpen()) render(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { runSubscriptions(); if (!sheetOpen()) render(); } });
 
 // ---------- アップデート ----------
 // アプリを開くたび・戻ってくるたびに新しいバージョンを確認し、届いたら「再読み込み」を出す。
@@ -1878,6 +2050,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 $('updateBtn').addEventListener('click', () => location.reload());
 
+runSubscriptions();
 render();
 if (db.settings.quickOpen || new URLSearchParams(location.search).has('add')) openSheet();
 })();
