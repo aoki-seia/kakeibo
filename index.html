@@ -20,7 +20,12 @@
 /* 配色: Science Blue #1c3177 とサブカラー #7f96c2 を軸に、空の水色と太陽の黄色を少し */
 :root {
   --ground: #EAF2FD;      /* シートの地(うすい空色) */
-  --paper: #FFFFFF;       /* カード・レシート */
+  --paper: rgba(255,255,255,.58);   /* すりガラス(後ろの空が透ける) */
+  --solid: #FFFFFF;                 /* レシートなど不透明な面・紺地の上の文字 */
+  --sheet-bg: rgba(236,243,253,.74);
+  --glass: blur(22px) saturate(170%);
+  --spring: cubic-bezier(.34,1.36,.64,1);
+  --sheet-ease: cubic-bezier(.32,.72,0,1);   /* iPhoneのシートに近い動き */
   --ink: #1C3177;         /* 文字 = Science Blue */
   --ink-2: #4A5B8C;
   --ink-3: #64739C;       /* 白地で4.5:1以上 */
@@ -41,7 +46,8 @@
 
   --r-sm: 12px; --r-md: 18px; --r-lg: 26px;
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
-  --lift: 0 1px 0 rgba(28,49,119,.05), 0 10px 28px -14px rgba(28,49,119,.38);
+  /* ガラスのふち: 上側の光の反射 + うすい白い縁 + 下の影 */
+  --lift: inset 0 1px 0 rgba(255,255,255,.95), inset 0 0 0 1px rgba(255,255,255,.55), 0 10px 28px -14px rgba(28,49,119,.4);
   --ease: cubic-bezier(.2,.8,.2,1);
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-t: env(safe-area-inset-top, 0px);
@@ -50,14 +56,14 @@
 @media (prefers-color-scheme: dark) {
   :root {
     /* 夜空 */
-    --ground: #101A3D; --paper: #18244F; --ink: #EEF2FF; --ink-2: #B3BEE0; --ink-3: #8794C0;
+    --ground: #101A3D; --paper: rgba(36,52,110,.5); --solid: #18244F; --sheet-bg: rgba(14,23,56,.78); --ink: #EEF2FF; --ink-2: #B3BEE0; --ink-3: #8794C0;
     --rule: #2A3766; --fill: #212E5C;
     --accent: #A9BCEB; --accent-ink: #0B1433; --accent-soft: #263468;
     --sub: #7F96C2; --sun: #FFD866;
     --income: #5ED6B5; --over: #FF8A84;
     --j0: #A9BCEB; --j1: #5ED6B5; --j2: #FFB561; --j3: #D79BF2;
     --sky-top: #050B24; --sky-mid: #0E1A47; --sky-bot: #1C3177;
-    --lift: 0 0 0 1px #26346A, 0 10px 28px -14px rgba(0,0,0,.6);
+    --lift: inset 0 1px 0 rgba(255,255,255,.16), inset 0 0 0 1px rgba(255,255,255,.08), 0 10px 28px -14px rgba(0,0,0,.6);
     color-scheme: dark;
   }
 }
@@ -136,12 +142,12 @@ input { font: inherit; color: inherit; }
 /* レシート(このアプリの顔) */
 .receipt-wrap { filter: drop-shadow(0 8px 14px rgba(20,24,29,.10)); margin-bottom: var(--s7); }
 @media (prefers-color-scheme: dark) { .receipt-wrap { filter: none; } }
-.receipt { position: relative; background: var(--paper); border-radius: var(--r-md) var(--r-md) 0 0; padding: var(--s5) var(--s5) var(--s4); }
+.receipt { position: relative; background: var(--solid); border-radius: var(--r-md) var(--r-md) 0 0; padding: var(--s5) var(--s5) var(--s4); }
 .receipt::after {
   content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 8px;
   background:
-    linear-gradient(135deg, var(--paper) 33.33%, transparent 33.33%) 0 0 / 14px 14px repeat-x,
-    linear-gradient(225deg, var(--paper) 33.33%, transparent 33.33%) 0 0 / 14px 14px repeat-x;
+    linear-gradient(135deg, var(--solid) 33.33%, transparent 33.33%) 0 0 / 14px 14px repeat-x,
+    linear-gradient(225deg, var(--solid) 33.33%, transparent 33.33%) 0 0 / 14px 14px repeat-x;
 }
 .r-head { text-align: center; font-size: 11px; color: var(--ink-3); letter-spacing: .18em; padding-bottom: var(--s4); border-bottom: 1px dashed var(--rule); }
 .r-lines { list-style: none; margin: 0; padding: var(--s2) 0; }
@@ -289,7 +295,7 @@ input { font: inherit; color: inherit; }
 .chips { display: grid; grid-template-rows: repeat(3, auto); grid-auto-flow: column; grid-auto-columns: calc((100% - 18px) / 4.25); gap: 6px; margin: 0 -20px var(--s2); padding: 2px 20px 4px; overflow-x: auto; scroll-padding: 0 20px; scrollbar-width: none; }
 .chips::-webkit-scrollbar { display: none; }
 .chip { min-height: 40px; border-radius: 12px; background: var(--paper); font-size: 13px; font-weight: 600; color: var(--ink-2); box-shadow: var(--lift); transition: background .15s, color .15s; }
-.chip[aria-checked="true"] { background: var(--ink); color: var(--paper); box-shadow: none; }
+.chip[aria-checked="true"] { background: var(--ink); color: var(--solid); box-shadow: none; }
 
 .meta { display: grid; grid-template-columns: auto 1fr; gap: 6px; margin-bottom: var(--s2); }
 .meta input { background: var(--paper); border: 1px solid var(--rule); border-radius: 12px; padding: 0 12px; min-height: 44px; font-size: 16px; min-width: 0; width: 100%; }
@@ -463,12 +469,41 @@ h2[tabindex="-1"]:focus { outline: none; }
 .move-meta input { background: var(--paper); border: 1px solid var(--rule); border-radius: 12px; padding: 0 12px; min-height: 44px; font-size: 15px; font-family: var(--mono); }
 .move-meta .now { font-size: 12px; color: var(--ink-2); margin-left: auto; }
 
+/* ===== Liquid Glass: すりガラスの面となめらかな動き ===== */
+body { overflow-x: clip; }
+.panel, .cal, .owe-strip, .dock-inner, .stats { -webkit-backdrop-filter: var(--glass); backdrop-filter: var(--glass); }
+.stats { background: var(--paper); box-shadow: var(--lift); gap: 0; }
+.stats > div { background: transparent; box-shadow: inset -.5px -.5px 0 var(--rule); }
+.sheet { background: var(--sheet-bg); -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 -12px 40px -14px rgba(28,49,119,.4);
+  transition: transform .5s var(--sheet-ease), visibility 0s linear .5s; }
+.sheet.on { transition: transform .5s var(--sheet-ease), visibility 0s; }
+.sheet.dragging { transition: none; }
+.scrim { background: rgba(14,26,70,.22); transition: opacity .45s var(--sheet-ease); }
+@media (prefers-color-scheme: dark) { .sheet { box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 -12px 40px -14px rgba(0,0,0,.6); } .scrim { background: rgba(0,0,0,.4); } }
+
+/* 画面の切り替え */
+.view.on { animation: viewIn .42s var(--sheet-ease) both; }
+@keyframes viewIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* 下のバー: 選んだタブへすべって動くガラスの光 */
+.dock-inner { position: relative; }
+.tab, .add { position: relative; z-index: 1; }
+.tab[aria-current="page"] { background: none; }
+.tab-ind { position: absolute; z-index: 0; top: 6px; bottom: 6px; left: 0; width: 0; border-radius: 99px; pointer-events: none;
+  background: var(--accent-soft); box-shadow: inset 0 1px 0 rgba(255,255,255,.9), inset 0 0 0 1px rgba(255,255,255,.5);
+  transition: transform .55s var(--spring), width .55s var(--spring), opacity .2s; }
+@media (prefers-color-scheme: dark) { .tab-ind { box-shadow: inset 0 1px 0 rgba(255,255,255,.16); } }
+
+/* カレンダーは横スワイプで月を変える(縦スクロールはそのまま) */
+.cal { touch-action: pan-y; will-change: transform; }
+
 /* トースト */
-.toast { position: fixed; left: 50%; bottom: calc(var(--safe-b) + 92px); transform: translate(-50%, 12px); background: var(--ink); color: var(--paper); padding: 10px 18px; border-radius: 99px; font-size: 14px; font-weight: 600; opacity: 0; transition: opacity .2s, transform .25s var(--ease); z-index: 50; pointer-events: none; white-space: nowrap; }
+.toast { position: fixed; left: 50%; bottom: calc(var(--safe-b) + 92px); transform: translate(-50%, 12px); background: var(--ink); color: var(--solid); padding: 10px 18px; border-radius: 99px; font-size: 14px; font-weight: 600; opacity: 0; transition: opacity .2s, transform .25s var(--ease); z-index: 50; pointer-events: none; white-space: nowrap; }
 .toast.on { opacity: 1; transform: translate(-50%, 0); }
 .update-bar { position: fixed; z-index: 60; left: 50%; transform: translateX(-50%); top: calc(var(--safe-t) + 10px); width: min(480px, calc(100% - 32px));
   display: flex; align-items: center; justify-content: space-between; gap: var(--s3);
-  background: var(--ink); color: var(--paper); border-radius: var(--r-md); padding: 8px 8px 8px 16px; font-size: 14px; font-weight: 600; box-shadow: 0 10px 30px -10px rgba(0,0,0,.4); }
+  background: var(--ink); color: var(--solid); border-radius: var(--r-md); padding: 8px 8px 8px 16px; font-size: 14px; font-weight: 600; box-shadow: 0 10px 30px -10px rgba(0,0,0,.4); }
 .update-bar button { background: var(--accent); color: var(--accent-ink); border-radius: 10px; min-height: 40px; padding: 0 14px; font-weight: 700; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -627,6 +662,7 @@ h2[tabindex="-1"]:focus { outline: none; }
 <!-- ===== 下部バー ===== -->
 <nav class="dock" aria-label="メイン">
   <div class="dock-inner">
+    <span class="tab-ind" id="tabInd" aria-hidden="true"></span>
     <button class="tab" data-go="home" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-2-1.5L14 21l-2-1.5L10 21l-2-1.5L6 21z"/><path d="M9 8h6M9 12h6" stroke-linecap="round"/></svg>今日</button>
     <button class="tab" data-go="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>カレンダー</button>
     <button class="add" id="addBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>記録</button>
@@ -842,7 +878,7 @@ const isMove = t => t.type === 'transfer' || t.type === 'points' || t.type === '
 // !!! 保存キー KEY は絶対に変えない。変えるとスマホに入っているデータが読めなくなる !!!
 // データの形を変えるときは SCHEMA を1つ上げて、MIGRATIONS に「古い形 → 新しい形」の変換を足す。
 const KEY = 'pocket-kakeibo.v1';
-const APP_VERSION = '2026.11.27-4';
+const APP_VERSION = '2026.11.27-5';
 const SCHEMA = 5;
 const MIGRATIONS = {
   // v1 → v2: カテゴリ設定・口座まわりを追加(足りない値は withDefaults で補う)
@@ -1559,28 +1595,107 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'Enter' && !e.target.closest('button')) { commit(); e.preventDefault(); }
 });
 
-// 下に引いて閉じる
-(() => {
-  let y0 = null, dy = 0; const sh = $('sheet');
-  sh.addEventListener('touchstart', e => { if (sh.scrollTop <= 0 && e.target.closest('.grab, .sheet-top, .amount')) { y0 = e.touches[0].clientY; sh.style.transition = 'none'; } }, { passive: true });
-  sh.addEventListener('touchmove', e => { if (y0 === null) return; dy = Math.max(0, e.touches[0].clientY - y0); sh.style.transform = `translateY(${dy}px)`; }, { passive: true });
-  sh.addEventListener('touchend', () => { if (y0 === null) return; sh.style.transition = ''; sh.style.transform = ''; if (dy > 90) closeSheet(); y0 = null; dy = 0; });
-})();
+// 下に引いて閉じる(すべてのシート共通。指についてきて、さっと払っても閉じる)
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+document.querySelectorAll('.sheet').forEach(sh => {
+  const close = () => sh.id === 'sheet' ? closeSheet() : sh.id === 'moveSheet' ? closeMove() : hidePanel(sh.id);
+  let y0 = null, dy = 0, t0 = 0;
+  sh.addEventListener('touchstart', e => {
+    if (sh.scrollTop > 0 || !e.target.closest('.grab, .sheet-top, .amount, .move-desc')) return;
+    y0 = e.touches[0].clientY; t0 = performance.now(); dy = 0; sh.classList.add('dragging');
+  }, { passive: true });
+  sh.addEventListener('touchmove', e => {
+    if (y0 === null) return;
+    const d = e.touches[0].clientY - y0;
+    dy = d > 0 ? d : d / 6;                       // 上には少しだけ(ゴムのような手応え)
+    sh.style.transform = `translateY(${dy}px)`;
+    $('scrim').style.opacity = String(Math.max(0, 1 - dy / 420));
+  }, { passive: true });
+  const end = () => {
+    if (y0 === null) return;
+    const v = dy / Math.max(1, performance.now() - t0);
+    sh.classList.remove('dragging'); sh.style.transform = ''; $('scrim').style.opacity = '';
+    if (dy > 110 || (dy > 24 && v > .5)) close();
+    y0 = null; dy = 0;
+  };
+  sh.addEventListener('touchend', end); sh.addEventListener('touchcancel', end);
+});
 
 // ---------- ナビゲーション ----------
+// 下のバーの光を選んだタブへすべらせる
+function moveTabInd(instant) {
+  const ind = $('tabInd'), b = document.querySelector('.tab[aria-current="page"]');
+  if (!b) { ind.style.opacity = '0'; return; }
+  if (instant) ind.style.transition = 'none';
+  ind.style.opacity = '1'; ind.style.width = b.offsetWidth + 'px'; ind.style.transform = `translateX(${b.offsetLeft}px)`;
+  if (instant) { ind.offsetWidth; ind.style.transition = ''; }
+}
+addEventListener('resize', () => moveTabInd(true));
+
 function go(name) {
+  const changed = tab !== name;
   tab = name;
   if (viewYM > maxYM()) viewYM = curYM();
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + tab));
   const navTab = tab === 'charts' ? 'home' : tab;
   document.querySelectorAll('.tab').forEach(b => { if (b.dataset.go === navTab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-  window.scrollTo(0, 0);
+  moveTabInd();
+  if (changed) window.scrollTo({ top: 0, behavior: 'instant' });
   render();
 }
+
+// カレンダー: 月をスライドして切り替える
+function slideMonth(dir) {
+  const n = shiftYM(viewYM, dir), cal = $('cal');
+  if (n > maxYM()) { springBack(); return; }
+  if (calm()) { cal.style.transform = cal.style.opacity = ''; viewYM = n; render(); return; }
+  const out = cal.animate([{ transform: cal.style.transform || 'none', opacity: cal.style.opacity || 1 },
+    { transform: `translateX(${-dir * 45}%)`, opacity: 0 }], { duration: 170, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' });
+  out.onfinish = () => {
+    cal.style.transform = cal.style.opacity = '';
+    viewYM = n; render();
+    cal.animate([{ transform: `translateX(${dir * 45}%)`, opacity: 0 }, { transform: 'none', opacity: 1 }],
+      { duration: 420, easing: 'cubic-bezier(.32,.72,0,1)' });
+    out.cancel();
+  };
+}
+function springBack() {
+  const cal = $('cal');
+  if (!calm() && cal.style.transform) cal.animate([{ transform: cal.style.transform, opacity: cal.style.opacity || 1 }, { transform: 'none', opacity: 1 }],
+    { duration: 420, easing: 'cubic-bezier(.34,1.36,.64,1)' });
+  cal.style.transform = cal.style.opacity = '';
+}
+(() => {
+  const cal = $('cal'); let x0 = 0, y0 = 0, dx = 0, t0 = 0, lock = null, swiped = false;
+  cal.addEventListener('touchstart', e => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; dx = 0; lock = null; t0 = performance.now(); }, { passive: true });
+  cal.addEventListener('touchmove', e => {
+    const t = e.touches[0], ddx = t.clientX - x0, ddy = t.clientY - y0;
+    if (lock === null && Math.abs(ddx) + Math.abs(ddy) > 8) lock = Math.abs(ddx) > Math.abs(ddy) * 1.2 ? 'x' : 'y';
+    if (lock !== 'x') return;
+    dx = ddx;
+    const blocked = dx < 0 && viewYM >= maxYM();          // これ以上先へは行けない
+    cal.style.transform = `translateX(${blocked ? dx / 5 : dx}px)`;
+    cal.style.opacity = String(1 - Math.min(.35, Math.abs(dx) / 700));
+  }, { passive: true });
+  const end = () => {
+    if (lock !== 'x') return;
+    swiped = true; setTimeout(() => { swiped = false; }, 80);
+    const v = Math.abs(dx) / Math.max(1, performance.now() - t0), dir = dx < 0 ? 1 : -1;
+    if (Math.abs(dx) > 60 || (Math.abs(dx) > 20 && v > .35)) slideMonth(dir); else springBack();
+    lock = null;
+  };
+  cal.addEventListener('touchend', end); cal.addEventListener('touchcancel', end);
+  // スワイプのあとに日付がタップされたことにならないように
+  cal.addEventListener('click', e => { if (swiped) { e.stopPropagation(); e.preventDefault(); } }, true);
+})();
 document.addEventListener('click', e => {
   const g = e.target.closest('[data-go]'); if (g) { go(g.dataset.go); if (g.dataset.open) openSection(g.dataset.open); return; }
   const m = e.target.closest('[data-m]');
-  if (m) { const n = shiftYM(viewYM, Number(m.dataset.m)); if (n <= maxYM()) { viewYM = n; render(); } return; }
+  if (m) {
+    const d = Number(m.dataset.m), n = shiftYM(viewYM, d);
+    if (tab === 'history') slideMonth(d); else if (n <= maxYM()) { viewYM = n; render(); }
+    return;
+  }
   const day = e.target.closest('[data-day]');
   if (day) { selDay = day.dataset.day; renderCalendar(); return; }
   const sh = e.target.closest('[data-shift]');
@@ -2142,6 +2257,8 @@ $('updateBtn').addEventListener('click', () => location.reload());
 
 runSubscriptions();
 render();
+moveTabInd(true);
+if (document.fonts) document.fonts.ready.then(() => moveTabInd(true));   // フォント読み込み後に位置を合わせ直す
 if (db.settings.quickOpen || new URLSearchParams(location.search).has('add')) openSheet();
 })();
 </script>
