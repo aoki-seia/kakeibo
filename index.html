@@ -293,6 +293,19 @@ input { font: inherit; color: inherit; }
 .job-row b { display: block; font-size: 15px; }
 .job-row small { display: block; font-size: 12px; color: var(--ink-2); }
 
+/* 設定の折りたたみ */
+.acc { padding: 0; margin-bottom: var(--s2); }
+.acc > summary { list-style: none; display: flex; align-items: center; gap: var(--s3); min-height: 60px; padding: 0 var(--s5); cursor: pointer; border-radius: var(--r-lg); }
+.acc > summary::-webkit-details-marker { display: none; }
+.acc > summary:focus-visible { outline-offset: -2px; }
+.acc-t { font-size: 16px; font-weight: 700; white-space: nowrap; }
+.acc-s { flex: 1; min-width: 0; text-align: right; font-size: 12px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.acc-i { width: 10px; height: 10px; border-right: 2px solid var(--ink-3); border-bottom: 2px solid var(--ink-3); transform: rotate(45deg) translateY(-3px); transition: transform .2s var(--ease); flex: none; }
+.acc[open] > summary .acc-i { transform: rotate(-135deg) translateY(-2px); }
+.acc-b { padding: 0 var(--s5) var(--s5); border-top: 1px solid var(--rule); padding-top: var(--s3); }
+.acc[open] .acc-b { animation: accIn .2s var(--ease); }
+@keyframes accIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
 /* フォーム */
 .form { background: var(--paper); border-radius: var(--r-md); padding: 0 var(--s4); box-shadow: var(--lift); margin-bottom: var(--s3); }
 .f-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: 52px; }
@@ -506,45 +519,61 @@ h2[tabindex="-1"]:focus { outline: none; }
 <!-- ===== 設定 ===== -->
 <section class="view" id="v-settings" aria-labelledby="setTitle">
   <div class="month-bar"><h1 id="setTitle">設定</h1></div>
-  <div class="panel">
-    <div class="sec-head"><h2>バイト先</h2><span class="aside">時給・締め日・給料日</span></div>
-    <div id="jobList"></div>
-    <button class="ce-add" data-job-new>＋ バイト先を追加</button>
-  </div>
-  <div class="panel">
-    <div class="sec-head"><h2>サブスク・固定費</h2><span class="aside mono" id="subTotal"></span></div>
-    <div id="subList"></div>
-    <button class="ce-add" data-sub-new>＋ サブスク・固定費を追加</button>
-  </div>
-  <div class="panel">
-    <div class="row">
-      <label for="budgetInput"><div class="l">月の予算</div><div class="d">空欄にすると予算を使いません</div></label>
-      <input class="field" type="number" inputmode="numeric" id="budgetInput" placeholder="180000">
+  <!-- 各項目は見出しをタップで開閉(最初は閉じている) -->
+  <details class="panel acc" id="sec-jobs">
+    <summary><span class="acc-t">バイト先</span><span class="acc-s" id="sumJobs"></span><span class="acc-i" aria-hidden="true"></span></summary>
+    <div class="acc-b">
+      <div id="jobList"></div>
+      <button class="ce-add" data-job-new>＋ バイト先を追加</button>
     </div>
-    <div class="row">
-      <label for="quickOpen"><div class="l">開いたらすぐ入力</div><div class="d">アイコンをタップしてそのまま記録</div></label>
-      <input class="switch" type="checkbox" role="switch" id="quickOpen">
+  </details>
+  <details class="panel acc" id="sec-subs">
+    <summary><span class="acc-t">サブスク・固定費</span><span class="acc-s" id="subTotal"></span><span class="acc-i" aria-hidden="true"></span></summary>
+    <div class="acc-b">
+      <div id="subList"></div>
+      <button class="ce-add" data-sub-new>＋ サブスク・固定費を追加</button>
     </div>
-  </div>
-  <div class="panel">
-    <div class="sec-head"><h2>カテゴリ</h2><span class="aside">名前をタップで変更</span></div>
-    <div class="seg" id="ceType" role="group" aria-label="編集するカテゴリの種類">
-      <button data-t="expense" aria-pressed="true">支出</button><button data-t="income" aria-pressed="false">収入</button>
+  </details>
+  <details class="panel acc" id="sec-budget">
+    <summary><span class="acc-t">予算・起動</span><span class="acc-s" id="sumBudget"></span><span class="acc-i" aria-hidden="true"></span></summary>
+    <div class="acc-b">
+      <div class="row">
+        <label for="budgetInput"><div class="l">月の予算</div><div class="d">空欄にすると予算を使いません</div></label>
+        <input class="field" type="number" inputmode="numeric" id="budgetInput" placeholder="180000">
+      </div>
+      <div class="row">
+        <label for="quickOpen"><div class="l">開いたらすぐ入力</div><div class="d">アイコンをタップしてそのまま記録</div></label>
+        <input class="switch" type="checkbox" role="switch" id="quickOpen">
+      </div>
     </div>
-    <div id="catEditor"></div>
-  </div>
-  <div class="panel">
-    <div class="row"><div><div class="l">バックアップを保存</div><div class="d" id="backupNote">JSONファイルに書き出します</div></div><button class="btn" id="exportJson">保存</button></div>
-    <div class="row"><div><div class="l">バックアップから復元</div><div class="d">今のデータは置き換わります</div></div><button class="btn" id="importBtn">復元</button><input type="file" id="importFile" accept="application/json,.json" hidden></div>
-    <div class="row"><div><div class="l">CSVで書き出す</div><div class="d">Excel・Numbersで開けます</div></div><button class="btn" id="exportCsv">書き出す</button></div>
-    <div class="row"><div><div class="l">すべての記録を削除</div><div class="d" id="countNote"></div></div><button class="btn danger" id="wipe">削除</button></div>
-  </div>
-  <div class="panel note">
-    <div class="l" style="color:var(--ink);font-weight:600;font-size:15px">ホーム画面に追加する</div>
-    <ol><li>SafariでこのページのURLを開く</li><li>共有ボタン(□↑)をタップ</li><li>「ホーム画面に追加」を選ぶ</li></ol>
-    記録はこのiPhoneの中だけに保存されます。アプリが新しくなっても記録はそのまま残ります。機種変更に備えて、ときどきバックアップを保存してください。
-    <div class="mono" id="appVersion" style="margin-top:var(--s3);font-size:11px;color:var(--ink-3)"></div>
-  </div>
+  </details>
+  <details class="panel acc" id="sec-cats">
+    <summary><span class="acc-t">カテゴリ</span><span class="acc-s" id="sumCats"></span><span class="acc-i" aria-hidden="true"></span></summary>
+    <div class="acc-b">
+      <p class="note" style="margin:0 0 var(--s3)">名前をタップで変更・↑で並べ替え</p>
+      <div class="seg" id="ceType" role="group" aria-label="編集するカテゴリの種類">
+        <button data-t="expense" aria-pressed="true">支出</button><button data-t="income" aria-pressed="false">収入</button>
+      </div>
+      <div id="catEditor"></div>
+    </div>
+  </details>
+  <details class="panel acc" id="sec-data">
+    <summary><span class="acc-t">バックアップ・データ</span><span class="acc-s" id="sumData"></span><span class="acc-i" aria-hidden="true"></span></summary>
+    <div class="acc-b">
+      <div class="row"><div><div class="l">バックアップを保存</div><div class="d" id="backupNote">JSONファイルに書き出します</div></div><button class="btn" id="exportJson">保存</button></div>
+      <div class="row"><div><div class="l">バックアップから復元</div><div class="d">今のデータは置き換わります</div></div><button class="btn" id="importBtn">復元</button><input type="file" id="importFile" accept="application/json,.json" hidden></div>
+      <div class="row"><div><div class="l">CSVで書き出す</div><div class="d">Excel・Numbersで開けます</div></div><button class="btn" id="exportCsv">書き出す</button></div>
+      <div class="row"><div><div class="l">すべての記録を削除</div><div class="d" id="countNote"></div></div><button class="btn danger" id="wipe">削除</button></div>
+    </div>
+  </details>
+  <details class="panel acc note" id="sec-help">
+    <summary><span class="acc-t">使い方・バージョン</span><span class="acc-s mono" id="appVersion"></span><span class="acc-i" aria-hidden="true"></span></summary>
+    <div class="acc-b">
+      <div class="l" style="color:var(--ink);font-weight:600">ホーム画面に追加する</div>
+      <ol><li>SafariでこのページのURLを開く</li><li>共有ボタン(□↑)をタップ</li><li>「ホーム画面に追加」を選ぶ</li></ol>
+      記録はこのiPhoneの中だけに保存されます。アプリが新しくなっても記録はそのまま残ります。機種変更に備えて、ときどきバックアップを保存してください。
+    </div>
+  </details>
 </section>
 </main>
 
@@ -766,7 +795,7 @@ const isMove = t => t.type === 'transfer' || t.type === 'points' || t.type === '
 // !!! 保存キー KEY は絶対に変えない。変えるとスマホに入っているデータが読めなくなる !!!
 // データの形を変えるときは SCHEMA を1つ上げて、MIGRATIONS に「古い形 → 新しい形」の変換を足す。
 const KEY = 'pocket-kakeibo.v1';
-const APP_VERSION = '2026.11.27-2';
+const APP_VERSION = '2026.11.27-3';
 const SCHEMA = 5;
 const MIGRATIONS = {
   // v1 → v2: カテゴリ設定・口座まわりを追加(足りない値は withDefaults で補う)
@@ -953,7 +982,7 @@ function renderHome() {
         ? `今日はあと <b class="mono">${yen(left)}</b> 使えます`
         : `今日の目安を <b class="mono over">${yen(-left)}</b> 超えています`}<span style="color:var(--ink-3)"> ・ 目安 ${yen(allowance)}/日</span></div>`;
   } else {
-    $('allow').innerHTML = `<button class="link" data-go="settings">月の予算を決めると、今日使える額がわかります</button>`;
+    $('allow').innerHTML = `<button class="link" data-go="settings" data-open="sec-budget">月の予算を決めると、今日使える額がわかります</button>`;
   }
 
   // レシート
@@ -1167,7 +1196,21 @@ function renderSettings() {
   const days = lb ? Math.floor((Date.now() - lb) / 864e5) : null;
   $('backupNote').textContent = lb ? `最後に保存: ${days === 0 ? '今日' : days + '日前'}` : 'まだ保存していません';
   $('backupNote').style.color = days === null || days > 30 ? 'var(--over)' : '';
-  $('appVersion').textContent = `バージョン ${APP_VERSION}(データ形式 v${db.v})`;
+  $('appVersion').textContent = `v${APP_VERSION} ・ データ v${db.v}`;
+
+  // 閉じていても中身の要点がわかるように、見出しの右に出す
+  $('sumJobs').textContent = db.jobs.length ? db.jobs.map(j => j.name).join('・') : '未登録';
+  $('sumBudget').textContent = db.settings.budget ? `月 ${yen(db.settings.budget)}` : '予算なし';
+  $('sumCats').textContent = `支出${cats('expense').length}・収入${cats('income').length}`;
+  $('sumData').textContent = $('backupNote').textContent;
+  $('sumData').style.color = $('backupNote').style.color;
+}
+
+// 他の画面から「設定のこの項目」を開く(例: 今日の画面の「予算を決める」)
+function openSection(id) {
+  const el = $(id); if (!el) return;
+  el.open = true;
+  setTimeout(() => el.scrollIntoView({ block: 'start', behavior: 'smooth' }), 50);
 }
 
 // ---------- SVGグラフ ----------
@@ -1488,7 +1531,7 @@ function go(name) {
   render();
 }
 document.addEventListener('click', e => {
-  const g = e.target.closest('[data-go]'); if (g) { go(g.dataset.go); return; }
+  const g = e.target.closest('[data-go]'); if (g) { go(g.dataset.go); if (g.dataset.open) openSection(g.dataset.open); return; }
   const m = e.target.closest('[data-m]');
   if (m) { const n = shiftYM(viewYM, Number(m.dataset.m)); if (n <= maxYM()) { viewYM = n; render(); } return; }
   const day = e.target.closest('[data-day]');
@@ -1526,7 +1569,7 @@ $('histFilter').addEventListener('click', e => {
 // ---------- 設定 ----------
 $('budgetInput').addEventListener('change', e => {
   db.settings.budget = Math.max(0, Math.floor(Number(e.target.value) || 0));
-  save(); toast(db.settings.budget ? `予算を ${yen(db.settings.budget)} にしました` : '予算を使わない設定にしました');
+  save(); renderSettings(); toast(db.settings.budget ? `予算を ${yen(db.settings.budget)} にしました` : '予算を使わない設定にしました');
 });
 $('quickOpen').addEventListener('change', e => { db.settings.quickOpen = e.target.checked; save(); });
 
@@ -1947,7 +1990,7 @@ function runSubscriptions() {
 function renderSubs() {
   const list = db.subscriptions;
   const monthly = list.filter(s => s.active).reduce((sum, s) => sum + (s.cycle === 'yearly' ? s.amount / 12 : s.amount), 0);
-  $('subTotal').textContent = list.length ? `月あたり ${yen(monthly)}` : '';
+  $('subTotal').textContent = list.length ? `${list.filter(s => s.active).length}件 ・ 月 ${yen(monthly)}` : '未登録';
   $('subList').innerHTML = list.length ? list.map(s => {
     const nd = s.active ? nextDue(s) : null;
     return `<button class="job-row" data-subitem="${s.id}"><i style="background:${s.active ? 'var(--accent)' : 'var(--rule)'}"></i>
