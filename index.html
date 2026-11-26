@@ -303,6 +303,10 @@ input { font: inherit; color: inherit; }
 .f-row input[type=text]:not([inputmode]) { font-family: var(--sans); }
 .f-row input[type=text] { text-align: right; width: 9em; }
 .f-time { display: flex; align-items: center; gap: 6px; }
+.rate-row { gap: var(--s2) !important; }
+.f-row input.rate-name { flex: 1; width: auto; text-align: left; font-family: var(--sans); }
+.rate-row .icon-btn { width: 36px; height: 36px; flex: none; }
+.rate-row .icon-btn svg { width: 16px; height: 16px; }
 .f-yen { display: flex; align-items: center; gap: 4px; font-family: var(--mono); color: var(--ink-3); }
 .f-yen input { width: 6.5em !important; }
 .calc-line { padding: var(--s3) var(--s4); background: var(--accent-soft); border-radius: var(--r-md); font-size: 14px; margin-bottom: var(--s3); }
@@ -592,6 +596,7 @@ input { font: inherit; color: inherit; }
     <button class="icon-btn" data-close-panel aria-label="閉じる"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
   <div class="pay" id="shiftJobs" role="radiogroup" aria-label="バイト先" style="flex-wrap:wrap;margin-top:var(--s3)"></div>
+  <div class="subs" id="shiftRates" role="radiogroup" aria-label="時給の種類" hidden></div>
   <div class="form">
     <div class="f-row"><label class="f-l" for="shiftDate">日付</label><input type="date" id="shiftDate"></div>
     <div class="f-row"><label class="f-l" for="shiftStart">時間</label><span class="f-time"><input type="time" id="shiftStart" step="300" aria-label="開始"><span aria-hidden="true">–</span><input type="time" id="shiftEnd" step="300" aria-label="終了"></span></div>
@@ -611,9 +616,13 @@ input { font: inherit; color: inherit; }
   </div>
   <div class="form" style="margin-top:var(--s3)">
     <div class="f-row"><label class="f-l" for="jobName">名前</label><input type="text" id="jobName" placeholder="例: カフェ" maxlength="20"></div>
-    <div class="f-row"><label class="f-l" for="jobWage">時給</label><span class="f-yen">¥<input type="text" inputmode="numeric" id="jobWage" placeholder="1200"></span></div>
     <div class="f-row"><label class="f-l" for="jobTransport">交通費(1日)</label><span class="f-yen">¥<input type="text" inputmode="numeric" id="jobTransport" placeholder="0"></span></div>
     <div class="f-row"><label class="f-l" for="jobNight">深夜手当<small>22時〜翌5時は25%増し</small></label><input type="checkbox" class="switch" role="switch" id="jobNight"></div>
+  </div>
+  <div class="form">
+    <div class="f-row"><span class="f-l">時給<small>仕事の内容や曜日で時給が違うなら、種類ごとに追加</small></span></div>
+    <div id="rateRows"></div>
+    <div class="f-row"><button class="ce-add" id="rateAdd" style="margin:0">＋ 時給の種類を追加</button></div>
   </div>
   <div class="form">
     <div class="f-row"><label class="f-l" for="jobClose">締め日</label><select id="jobClose"></select></div>
@@ -723,13 +732,15 @@ const isMove = t => t.type === 'transfer' || t.type === 'points' || t.type === '
 // !!! 保存キー KEY は絶対に変えない。変えるとスマホに入っているデータが読めなくなる !!!
 // データの形を変えるときは SCHEMA を1つ上げて、MIGRATIONS に「古い形 → 新しい形」の変換を足す。
 const KEY = 'pocket-kakeibo.v1';
-const APP_VERSION = '2026.11.26-2';
-const SCHEMA = 3;
+const APP_VERSION = '2026.11.27';
+const SCHEMA = 4;
 const MIGRATIONS = {
   // v1 → v2: カテゴリ設定・口座まわりを追加(足りない値は withDefaults で補う)
   1: d => d,
   // v2 → v3: バイト先(jobs)とシフト(shifts)を追加
   2: d => ({ ...d, jobs: Array.isArray(d.jobs) ? d.jobs : [], shifts: Array.isArray(d.shifts) ? d.shifts : [] }),
+  // v3 → v4: バイト先ごとに時給の種類(rates)を持てるように。今の時給を「通常」として引き継ぐ
+  3: d => ({ ...d, jobs: (d.jobs || []).map(j => Array.isArray(j.rates) && j.rates.length ? j : { ...j, rates: [{ id: 'r' + j.id, name: '通常', wage: j.wage || 0 }] }) }),
 };
 const DEFAULT_SETTINGS = { budget: 0, quickOpen: false, lastBackup: 0 };
 function withDefaults(s) {
@@ -1532,6 +1543,11 @@ const md = s => `${Number(s.slice(5, 7))}/${Number(s.slice(8))}`;
 const dayName = d => d >= 31 ? '末日' : `${d}日`;
 const scheduleLabel = j => `${dayName(j.closeDay)}締め・${['当月', '翌月', '翌々月'][j.payOffset]}${dayName(j.payDay)}払い`;
 const calShort = n => n >= 10000 ? yenShort(n) : fmt(n);
+// 時給の種類(1つ以上)。古いデータでも必ず配列を返す
+const ratesOf = j => j && Array.isArray(j.rates) && j.rates.length ? j.rates : [{ id: 'r' + (j ? j.id : ''), name: '通常', wage: j ? j.wage || 0 : 0 }];
+const rateOf = (j, id) => ratesOf(j).find(r => r.id === id) || ratesOf(j)[0];
+const wageLabel = j => { const w = ratesOf(j).map(r => r.wage); const lo = Math.min(...w), hi = Math.max(...w);
+  return lo === hi ? `時給 ${yen(lo)}` : `時給 ${yen(lo)}〜${yen(hi)}(${w.length}種類)`; };
 
 // 1回のシフトの給料(時給はシフトを登録したときの額で固定)
 function shiftCalc(s) {
@@ -1633,7 +1649,7 @@ function renderDay() {
     const j = jobById(s.jobId), c = shiftCalc(s);
     return `<button class="shift" data-shift="${s.id}" aria-label="${esc(j ? j.name : '')} ${s.start}から${s.end} ${yen(c.total)}、タップして編集">
       <i style="background:${jobColor(j)}"></i>
-      <span><b>${esc(j ? j.name : '(削除したバイト先)')}</b><small class="mono">${s.start}–${s.end}${s.breakMin ? ` 休憩${s.breakMin}分` : ''}${s.memo ? ` ・ ${esc(s.memo)}` : ''}</small></span>
+      <span><b>${esc(j ? j.name : '(削除したバイト先)')}${j && ratesOf(j).length > 1 ? `<span style="font-weight:500;color:var(--ink-2)"> ・ ${esc(rateOf(j, s.rateId).name)}</span>` : ''}</b><small class="mono">${s.start}–${s.end}${s.breakMin ? ` 休憩${s.breakMin}分` : ''}${s.memo ? ` ・ ${esc(s.memo)}` : ''}</small></span>
       <span class="amt mono">${yen(c.total)}<small>${hoursLabel(c.work)}</small></span></button>`;
   }).join('');
   h += `<div class="day-actions"><button class="pill" data-add-shift>＋ シフト</button><button class="pill" data-add-rec>＋ 支出・収入</button></div>`;
@@ -1654,7 +1670,7 @@ function renderPayPanel(pays) {
 
 function renderJobs() {
   $('jobList').innerHTML = db.jobs.length ? db.jobs.map(j => `<button class="job-row" data-job="${j.id}">
-      <i style="background:${jobColor(j)}"></i><span><b>${esc(j.name)}</b><small>時給 ${yen(j.wage)} ・ ${scheduleLabel(j)}</small></span>${chev}</button>`).join('')
+      <i style="background:${jobColor(j)}"></i><span><b>${esc(j.name)}</b><small>${wageLabel(j)} ・ ${scheduleLabel(j)}</small></span>${chev}</button>`).join('')
     : '<p class="note" style="margin:0">まだ登録されていません</p>';
 }
 
@@ -1673,7 +1689,7 @@ function hidePanel(id) {
 document.querySelectorAll('[data-close-panel]').forEach(b => b.addEventListener('click', () => { const id = openPanel(); if (id) hidePanel(id); }));
 
 // シフト入力
-const sf = { id: null, jobId: null };
+const sf = { id: null, jobId: null, rateId: null };
 const BREAKS = [0, 15, 30, 45, 60, 90, 120];
 $('shiftBreak').innerHTML = BREAKS.map(m => `<option value="${m}">${m ? m + '分' : 'なし'}</option>`).join('');
 function lastShiftOf(jobId) { return db.shifts.filter(s => s.jobId === jobId).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))[0]; }
@@ -1682,13 +1698,14 @@ function fillTimesFrom(jobId) {
   $('shiftStart').value = l ? l.start : '10:00';
   $('shiftEnd').value = l ? l.end : '15:00';
   $('shiftBreak').value = String(l ? l.breakMin || 0 : 0);
+  sf.rateId = rateOf(jobById(jobId), l && l.rateId).id;   // 前回と同じ時給の種類
 }
 function openShift(s, date) {
   if (!db.jobs.length) { toast('先にバイト先を登録してください'); openJob(null); return; }
   sf.id = s ? s.id : null;
   sf.jobId = s ? s.jobId : (jobById(db.settings.lastJob) ? db.settings.lastJob : db.jobs[0].id);
   $('shiftDate').value = s ? s.date : (date || todayStr());
-  if (s) { $('shiftStart').value = s.start; $('shiftEnd').value = s.end; $('shiftBreak').value = String(s.breakMin || 0); }
+  if (s) { $('shiftStart').value = s.start; $('shiftEnd').value = s.end; $('shiftBreak').value = String(s.breakMin || 0); sf.rateId = rateOf(jobById(s.jobId), s.rateId).id; }
   else fillTimesFrom(sf.jobId);
   $('shiftMemo').value = s ? (s.memo || '') : '';
   $('shiftDel').hidden = !s;
@@ -1699,13 +1716,18 @@ function openShift(s, date) {
 }
 function shiftDraft() {
   const old = sf.id ? db.shifts.find(x => x.id === sf.id) : null;
-  const job = jobById(sf.jobId);
-  return { jobId: sf.jobId, date: $('shiftDate').value || todayStr(), start: $('shiftStart').value, end: $('shiftEnd').value,
+  const job = jobById(sf.jobId), rate = rateOf(job, sf.rateId);
+  // 編集で同じバイト先・同じ種類なら、登録したときの時給のまま
+  const same = old && old.jobId === sf.jobId && rateOf(job, old.rateId).id === rate.id && old.wage != null;
+  return { jobId: sf.jobId, rateId: rate.id, date: $('shiftDate').value || todayStr(), start: $('shiftStart').value, end: $('shiftEnd').value,
     breakMin: Number($('shiftBreak').value) || 0, memo: $('shiftMemo').value.trim(),
-    wage: old && old.jobId === sf.jobId && old.wage != null ? old.wage : (job ? job.wage : 0) };
+    wage: same ? old.wage : rate.wage };
 }
 function paintShift() {
   $('shiftJobs').innerHTML = db.jobs.map(j => `<button role="radio" aria-checked="${j.id === sf.jobId}" data-sj="${j.id}">${esc(j.name)}</button>`).join('');
+  const rates = ratesOf(jobById(sf.jobId));
+  $('shiftRates').hidden = rates.length < 2;
+  $('shiftRates').innerHTML = rates.map(r => `<button class="sub" role="radio" aria-checked="${r.id === sf.rateId}" data-rate="${r.id}">${esc(r.name)} ${yen(r.wage)}</button>`).join('');
   const d = shiftDraft();
   if (!d.start || !d.end || d.start === d.end) { $('shiftCalc').textContent = '開始と終了の時刻を入れてください'; $('shiftSave').disabled = true; return; }
   const c = shiftCalc(d);
@@ -1717,8 +1739,12 @@ function paintShift() {
 $('shiftJobs').addEventListener('click', e => {
   const b = e.target.closest('[data-sj]'); if (!b || b.dataset.sj === sf.jobId) return;
   sf.jobId = b.dataset.sj;
-  if (!sf.id) fillTimesFrom(sf.jobId);
+  if (!sf.id) fillTimesFrom(sf.jobId); else sf.rateId = ratesOf(jobById(sf.jobId))[0].id;
   paintShift();
+});
+$('shiftRates').addEventListener('click', e => {
+  const b = e.target.closest('[data-rate]'); if (!b) return;
+  sf.rateId = b.dataset.rate; paintShift();
 });
 ['shiftStart', 'shiftEnd', 'shiftBreak', 'shiftDate'].forEach(id => $(id).addEventListener('input', paintShift));
 $('shiftSave').addEventListener('click', () => {
@@ -1745,8 +1771,10 @@ const dayOpts = sel => [...Array(28)].map((_, i) => `<option value="${i + 1}">${
 $('jobClose').innerHTML = dayOpts(); $('jobPayDay').innerHTML = dayOpts();
 function openJob(j) {
   jf = j ? j.id : null;
-  const v = j || { name: '', wage: '', transport: 0, night: true, closeDay: 31, payOffset: 1, payDay: 25, weekend: 'before', to: 'yucho' };
-  $('jobName').value = v.name; $('jobWage').value = v.wage || ''; $('jobTransport').value = v.transport || '';
+  const v = j || { name: '', transport: 0, night: true, closeDay: 31, payOffset: 1, payDay: 25, weekend: 'before', to: 'yucho' };
+  $('jobName').value = v.name; $('jobTransport').value = v.transport || '';
+  $('rateRows').innerHTML = '';
+  (j ? ratesOf(j) : [{ id: uid(), name: '通常', wage: '' }]).forEach(r => addRateRow(r));
   $('jobNight').checked = !!v.night; $('jobClose').value = String(v.closeDay); $('jobOffset').value = String(v.payOffset);
   $('jobPayDay').value = String(v.payDay); $('jobWeekend').value = v.weekend; $('jobTo').value = v.to;
   $('jobDel').hidden = !j;
@@ -1754,9 +1782,35 @@ function openJob(j) {
   paintJob();
   showPanel('jobSheet', j ? null : $('jobName'));
 }
-const num = id => Math.max(0, parseInt(String($(id).value).replace(/\D/g, ''), 10) || 0);
+const digits = v => Math.max(0, parseInt(String(v).replace(/\D/g, ''), 10) || 0);
+const num = id => digits($(id).value);
+const delIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+function addRateRow(r) {
+  const row = document.createElement('div');
+  row.className = 'f-row rate-row'; row.dataset.rid = r.id;
+  row.innerHTML = `<input type="text" class="rate-name" placeholder="例: 授業" maxlength="12" aria-label="時給の種類の名前">
+    <span class="f-yen">¥<input type="text" inputmode="numeric" class="rate-wage" placeholder="1200" aria-label="時給"></span>
+    <button class="icon-btn rate-del" aria-label="この種類を削除">${delIcon}</button>`;
+  row.querySelector('.rate-name').value = r.name || '';
+  row.querySelector('.rate-wage').value = r.wage || '';
+  $('rateRows').appendChild(row);
+  paintRateDel();
+  return row;
+}
+const paintRateDel = () => { const rows = $('rateRows').children; [...rows].forEach(r => r.querySelector('.rate-del').hidden = rows.length < 2); };
+const ratesDraft = () => [...$('rateRows').children].map(r => ({ id: r.dataset.rid, name: r.querySelector('.rate-name').value.trim() || '通常', wage: digits(r.querySelector('.rate-wage').value) }));
+$('rateAdd').addEventListener('click', () => { addRateRow({ id: uid(), name: '', wage: '' }).querySelector('.rate-name').focus(); paintJob(); });
+$('rateRows').addEventListener('click', e => {
+  const b = e.target.closest('.rate-del'); if (!b || $('rateRows').children.length < 2) return;
+  b.closest('.rate-row').remove(); paintRateDel(); paintJob();
+});
+$('rateRows').addEventListener('input', e => {
+  if (e.target.classList.contains('rate-wage')) e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6);
+  paintJob();
+});
 function jobDraft() {
-  return { name: $('jobName').value.trim(), wage: num('jobWage'), transport: num('jobTransport'), night: $('jobNight').checked,
+  const rates = ratesDraft();
+  return { name: $('jobName').value.trim(), rates, wage: rates[0] ? rates[0].wage : 0, transport: num('jobTransport'), night: $('jobNight').checked,
     closeDay: Number($('jobClose').value), payOffset: Number($('jobOffset').value), payDay: Number($('jobPayDay').value),
     weekend: $('jobWeekend').value, to: $('jobTo').value };
 }
@@ -1765,15 +1819,17 @@ function paintJob() {
   const ym = curYM(), cy = Number(todayStr().slice(8)) <= Math.min(d.closeDay, daysIn(ym)) ? ym : shiftYM(ym, 1);
   const p = periodOf(d, cy);
   $('jobPreview').textContent = `例: ${md(p.from)}〜${md(p.to)}に働いた分は ${md(p.payDate)}(${WD[new Date(p.payDate + 'T00:00:00').getDay()]})に振り込まれる計算です。`;
-  $('jobSave').disabled = !d.name || !d.wage;
+  $('jobSave').disabled = !jobValid(d);
 }
-['jobName', 'jobWage', 'jobTransport', 'jobClose', 'jobOffset', 'jobPayDay', 'jobWeekend'].forEach(id => $(id).addEventListener('input', paintJob));
-['jobWage', 'jobTransport'].forEach(id => $(id).addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); }));
+const jobValid = d => d.name && d.rates.length && d.rates.every(r => r.wage > 0);
+['jobName', 'jobTransport', 'jobClose', 'jobOffset', 'jobPayDay', 'jobWeekend'].forEach(id => $(id).addEventListener('input', paintJob));
+$('jobTransport').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); });
 $('jobSave').addEventListener('click', () => {
-  const d = jobDraft(); if (!d.name || !d.wage) return;
+  const d = jobDraft(); if (!jobValid(d)) return;
   if (jf) {
     const j = jobById(jf);
-    if (j.wage !== d.wage) toast('新しい時給はこれから登録するシフトに使われます');
+    const changed = d.rates.some(r => { const o = ratesOf(j).find(x => x.id === r.id); return o && o.wage !== r.wage; });
+    if (changed) toast('新しい時給はこれから登録するシフトに使われます');
     Object.assign(j, d);
   } else { db.jobs.push({ id: uid(), ...d }); toast(`「${d.name}」を登録しました`); }
   save(); hidePanel('jobSheet'); render();
