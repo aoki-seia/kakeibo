@@ -450,8 +450,17 @@ h2[tabindex="-1"]:focus { outline: none; }
 .total-line { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: var(--s3); border-bottom: 1px dashed var(--rule); margin-bottom: var(--s1); }
 .total-line .l { font-size: 13px; color: var(--ink-2); font-weight: 600; }
 .total-line .v { font-size: 22px; font-weight: 600; }
-.acct { padding: var(--s4) 0; }
+.acct { padding: var(--s4) 0; display: grid; grid-template-columns: 26px 1fr; gap: var(--s2); align-items: start; position: relative; background: transparent; transition: transform .25s var(--sheet-ease); }
 .acct + .acct { border-top: 1px solid var(--rule); }
+.acct-main { min-width: 0; }
+/* 並べ替えのつまみ(6つの点) */
+.grip { width: 26px; height: 40px; margin: -8px 0 0 -6px; display: grid; place-items: center; color: var(--ink-3); cursor: grab; touch-action: none; border-radius: 8px; }
+.grip svg { width: 11px; height: 17px; }
+.grip:active { cursor: grabbing; color: var(--ink); }
+.acct.lifted { z-index: 5; transition: box-shadow .2s, background .2s; background: var(--solid); border-radius: var(--r-md); border-color: transparent;
+  box-shadow: 0 18px 36px -14px rgba(28,49,119,.5), inset 0 1px 0 rgba(255,255,255,.9); margin: 0 -10px; padding-left: 10px; padding-right: 10px; }
+.acct.lifted .grip { color: var(--ink); }
+.acct.settling { transition: transform .22s var(--sheet-ease); }
 .acct-top { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s2); }
 .acct-name { font-weight: 600; }
 .acct-name small { display: block; font-weight: 400; font-size: 12px; color: var(--ink-2); }
@@ -894,7 +903,7 @@ const isMove = t => t.type === 'transfer' || t.type === 'points' || t.type === '
 // !!! 保存キー KEY は絶対に変えない。変えるとスマホに入っているデータが読めなくなる !!!
 // データの形を変えるときは SCHEMA を1つ上げて、MIGRATIONS に「古い形 → 新しい形」の変換を足す。
 const KEY = 'pocket-kakeibo.v1';
-const APP_VERSION = '2026.12.04-2';
+const APP_VERSION = '2026.12.04-3';
 const SCHEMA = 5;
 const MIGRATIONS = {
   // v1 → v2: カテゴリ設定・口座まわりを追加(足りない値は withDefaults で補う)
@@ -1005,24 +1014,98 @@ function renderWallet() {
 
   $('walletHint').hidden = hasSetup;
   const total = b.yucho + b.paypay + b.points + b.rpoints + b.invest + b.cash;
+  const grip = '<svg viewBox="0 0 12 18" aria-hidden="true"><g fill="currentColor"><circle cx="3" cy="3" r="1.6"/><circle cx="9" cy="3" r="1.6"/><circle cx="3" cy="9" r="1.6"/><circle cx="9" cy="9" r="1.6"/><circle cx="3" cy="15" r="1.6"/><circle cx="9" cy="15" r="1.6"/></g></svg>';
   const row = (key, extra, actions, note) => `
-    <div class="acct">
-      <div class="acct-top"><div class="acct-name">${ACC[key].name}${note ? `<small>${note}</small>` : ''}</div>
-        <div class="acct-bal mono ${b[key] < 0 ? 'neg' : ''}">${isPt(key) ? `${b[key] < 0 ? '−' : ''}${fmt(b[key])}pt` : yen(b[key])}${extra || ''}</div></div>
-      <div class="acct-actions">${actions.map(([m, l]) => `<button class="pill" data-move="${m}" data-acc="${key}">${l}</button>`).join('')}
-        <button class="pill ghost" data-move="fix" data-acc="${key}">合わせる</button></div>
-      ${key === 'paypay' && hasSetup && b.paypay < 1000 ? '<div class="warn">残高が少なくなっています</div>' : ''}
+    <div class="acct" data-acct="${key}">
+      <button class="grip" data-grip aria-label="${ACC[key].name}の順番を動かす(上下にドラッグ)">${grip}</button>
+      <div class="acct-main">
+        <div class="acct-top"><div class="acct-name">${ACC[key].name}${note ? `<small>${note}</small>` : ''}</div>
+          <div class="acct-bal mono ${b[key] < 0 ? 'neg' : ''}">${isPt(key) ? `${b[key] < 0 ? '−' : ''}${fmt(b[key])}pt` : yen(b[key])}${extra || ''}</div></div>
+        <div class="acct-actions">${actions.map(([m, l]) => `<button class="pill" data-move="${m}" data-acc="${key}">${l}</button>`).join('')}
+          <button class="pill ghost" data-move="fix" data-acc="${key}">合わせる</button></div>
+        ${key === 'paypay' && hasSetup && b.paypay < 1000 ? '<div class="warn">残高が少なくなっています</div>' : ''}
+      </div>
     </div>`;
   const gain = investGain ? `<span class="gain ${investGain < 0 ? 'down' : ''}">${investGain > 0 ? '+' : '−'}${fmt(investGain)}pt</span>` : '';
+  const ROWS = {
+    yucho:   ['', [['withdraw', 'ATMで引き出す']], 'メイン口座'],
+    paypay:  ['', [['charge', 'チャージ']]],
+    points:  ['', [['earn', '獲得'], ['invest', '運用に回す']]],
+    rpoints: ['', [['earn', '獲得']]],
+    invest:  [gain, [['valuation', '評価額を更新'], ['divest', 'ポイントに戻す']]],
+    cash:    ['', [['deposit', 'ゆうちょに預ける']]],
+  };
   $('acctList').innerHTML = `
     <div class="total-line"><span class="l">手元のお金の合計</span><span class="v mono">${yen(total)}</span></div>
-    ${row('yucho', '', [['withdraw', 'ATMで引き出す']], 'メイン口座')}
-    ${row('paypay', '', [['charge', 'チャージ']])}
-    ${row('points', '', [['earn', '獲得'], ['invest', '運用に回す']])}
-    ${row('rpoints', '', [['earn', '獲得']])}
-    ${row('invest', gain, [['valuation', '評価額を更新'], ['divest', 'ポイントに戻す']])}
-    ${row('cash', '', [['deposit', 'ゆうちょに預ける']])}`;
+    <div id="acctRows">${acctOrder().map(k => row(k, ...ROWS[k])).join('')}</div>`;
 }
+// お財布の口座の並び順(設定に保存。新しい口座が増えても末尾に足す)
+const ACCT_KEYS = ['yucho', 'paypay', 'points', 'rpoints', 'invest', 'cash'];
+function acctOrder() {
+  const saved = Array.isArray(db.settings.acctOrder) ? db.settings.acctOrder.filter(k => ACCT_KEYS.includes(k)) : [];
+  return [...saved, ...ACCT_KEYS.filter(k => !saved.includes(k))];
+}
+function saveAcctOrder(order) { db.settings.acctOrder = order; save(); renderWallet(); }
+
+// つまみを押したまま上下に動かして並べ替える(指でもマウスでも)
+(() => {
+  let d = null;
+  document.addEventListener('pointerdown', e => {
+    const g = e.target.closest('[data-grip]'); if (!g) return;
+    const rowEl = g.closest('.acct'), rows = [...$('acctRows').children];
+    d = { g, rowEl, rows, rects: rows.map(r => r.getBoundingClientRect()), from: rows.indexOf(rowEl), to: rows.indexOf(rowEl), y0: e.clientY, id: e.pointerId };
+    d.to = d.from;
+    g.setPointerCapture(e.pointerId);
+    rowEl.classList.add('lifted');
+    rowEl.style.transform = 'scale(1.02)';
+    e.preventDefault();
+  });
+  document.addEventListener('pointermove', e => {
+    if (!d || e.pointerId !== d.id) return;
+    const { rowEl, rows, rects, from } = d;
+    // リストの外へは出ない
+    const dy = Math.max(rects[0].top - rects[from].top, Math.min(rects[rects.length - 1].bottom - rects[from].bottom, e.clientY - d.y0));
+    rowEl.style.transform = `translateY(${dy}px) scale(1.02)`;
+    const center = rects[from].top + rects[from].height / 2 + dy;
+    let to = from;
+    for (let i = from + 1; i < rects.length; i++) if (center > rects[i].top + rects[i].height / 2) to = i;
+    for (let i = from - 1; i >= 0; i--) if (center < rects[i].top + rects[i].height / 2) to = i;
+    d.to = to;
+    // ほかの行はすっとよける
+    const h = rects[from].height;
+    rows.forEach((r, i) => {
+      if (r === rowEl) return;
+      const s = from < to && i > from && i <= to ? -h : from > to && i < from && i >= to ? h : 0;
+      r.style.transform = s ? `translateY(${s}px)` : '';
+    });
+  });
+  const end = e => {
+    if (!d || (e.pointerId != null && e.pointerId !== d.id)) return;
+    const { rowEl, rows, rects, from, to } = d; d = null;
+    // つかんでいた行を新しい位置へ着地させてから保存
+    const offset = to > from ? rects[to].bottom - rects[from].bottom : to < from ? rects[to].top - rects[from].top : 0;
+    rowEl.classList.add('settling');
+    rowEl.style.transform = `translateY(${offset}px)`;
+    setTimeout(() => {
+      const order = rows.map(r => r.dataset.acct);
+      const [k] = order.splice(from, 1); order.splice(to, 0, k);
+      if (to !== from) { saveAcctOrder(order); toast('並び順を保存しました'); } else renderWallet();
+    }, calm() ? 0 : 200);
+  };
+  document.addEventListener('pointerup', end);
+  document.addEventListener('pointercancel', end);
+  // キーボードでは ↑↓ で移動
+  document.addEventListener('keydown', e => {
+    const g = e.target.closest && e.target.closest('[data-grip]');
+    if (!g || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+    e.preventDefault();
+    const order = acctOrder(), k = g.closest('.acct').dataset.acct, i = order.indexOf(k), j = i + (e.key === 'ArrowUp' ? -1 : 1);
+    if (j < 0 || j >= order.length) return;
+    order.splice(i, 1); order.splice(j, 0, k);
+    saveAcctOrder(order);
+    document.querySelector(`.acct[data-acct="${k}"] [data-grip]`).focus();
+  });
+})();
 
 function renderMonthBars() {
   const [y, m] = viewYM.split('-');
