@@ -352,10 +352,23 @@ input { font: inherit; color: inherit; }
 .day-sum .v.in { color: var(--income); }
 .day-add { display: flex; gap: 6px; margin-bottom: var(--s3); }
 .day-add .pill { flex: 1; min-height: 42px; background: var(--accent); color: var(--accent-ink); font-weight: 600; }
-.day-list { padding: var(--s1) var(--s4); min-height: 60px; }
-.day-list .r-lines { padding: 0; }
-.day-list .r-line + * , .day-list li + li { border-top: 1px solid var(--rule); }
-.day-empty { text-align: center; color: var(--ink-2); font-size: 13px; padding: var(--s5) 0; }
+/* 日のシート: 白いレシート */
+.day-receipt { margin: 0 0 var(--s4); filter: drop-shadow(0 8px 14px rgba(28,49,119,.14)); }
+.day-receipt .receipt { padding: var(--s4) var(--s4) var(--s3); }
+.day-receipt .r-head { padding-bottom: var(--s3); }
+.day-receipt .pay-item { padding: var(--s2) 0; }
+.day-receipt .r-lines > li + li { border-top: 1px dotted var(--rule); }
+.r-amt.in { color: var(--income); }
+.jdot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; vertical-align: 2px; }
+.d-foot { border-top: 1px dashed var(--rule); padding-top: var(--s3); display: grid; gap: 4px; }
+.d-foot .row2 { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; color: var(--ink-2); }
+.d-foot .row2 .mono { color: var(--ink); }
+.d-foot .row2.in .mono { color: var(--income); }
+.d-foot .total { border-top: 1px solid var(--rule); margin-top: 4px; padding-top: 8px; font-size: 14px; color: var(--ink); font-weight: 600; }
+.d-foot .total .mono { font-size: 18px; font-weight: 500; }
+.d-foot small { font-size: 11px; color: var(--ink-3); margin-left: 4px; }
+.day-empty { text-align: center; color: var(--ink-2); font-size: 13px; padding: var(--s4) 0; }
+.day-empty .mono { display: block; color: var(--ink-3); font-size: 11px; letter-spacing: .12em; margin-bottom: 6px; }
 .day-h { font-size: 11px; color: var(--ink-2); letter-spacing: .08em; margin: var(--s3) 0 0; }
 .pay-strip .v { color: var(--income); }
 
@@ -764,13 +777,18 @@ body { overflow-x: clip; }
   <div class="sheet-top"><h2 class="move-title" id="dayTitle" tabindex="-1"></h2><span style="flex:1"></span>
     <button class="icon-btn" data-close-panel aria-label="閉じる"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
-  <div class="day-sum" id="daySum"></div>
   <div class="day-add">
     <button class="pill" data-add-rec="expense">＋ 支出</button>
-    <button class="pill" data-add-rec="income">＋ 収入</button>
-    <button class="pill" data-add-shift>＋ シフト</button>
+    <button class="pill" data-add-income>＋ 収入</button>
   </div>
-  <div class="form day-list" id="dayBody"></div>
+  <!-- その日のレシート -->
+  <div class="receipt-wrap day-receipt">
+    <article class="receipt" aria-label="この日の記録">
+      <div class="r-head mono" id="dayHead"></div>
+      <ul class="r-lines" id="dayBody"></ul>
+      <div class="d-foot" id="daySum"></div>
+    </article>
+  </div>
 </div>
 
 <!-- ===== シフトシート ===== -->
@@ -792,6 +810,7 @@ body { overflow-x: clip; }
   </div>
   <div class="calc-line" id="shiftCalc" aria-live="polite"></div>
   <button class="primary" id="shiftSave">シフトを記録</button>
+  <button class="link" id="otherIncome" style="width:100%;justify-content:center;margin-top:var(--s2)">シフト以外の収入(臨時収入など)はこちら ›</button>
 </div>
 
 <!-- ===== サブスク・固定費シート ===== -->
@@ -947,7 +966,7 @@ const isMove = t => t.type === 'transfer' || t.type === 'points' || t.type === '
 // !!! 保存キー KEY は絶対に変えない。変えるとスマホに入っているデータが読めなくなる !!!
 // データの形を変えるときは SCHEMA を1つ上げて、MIGRATIONS に「古い形 → 新しい形」の変換を足す。
 const KEY = 'pocket-kakeibo.v1';
-const APP_VERSION = '2026.12.04-6';
+const APP_VERSION = '2026.12.04-7';
 const SCHEMA = 5;
 const MIGRATIONS = {
   // v1 → v2: カテゴリ設定・口座まわりを追加(足りない値は withDefaults で補う)
@@ -1519,7 +1538,9 @@ function openSheet(tx, date, type) {
   else { const pay = db.settings.lastPay || 'card';
     Object.assign(form, { id: null, type: 'expense', amount: '', ...usualCategory('expense'),
     pay, to: 'yucho', usePts: false, points: '', ptype: ptAccFor(pay), ptypeSet: false, ptsBack: 0, ptsBackAcc: null });
-    if (type === 'income') Object.assign(form, { type: 'income', ...usualCategory('income') }); }
+    if (type === 'income') Object.assign(form, { type: 'income', ...usualCategory('income') });
+    // シフト以外の収入は「臨時収入」を最初から選んでおく
+    if (type === 'income-other') Object.assign(form, { type: 'income', ...(catNames('income').includes('臨時収入') ? { category: '臨時収入', sub: '' } : usualCategory('income')) }); }
   $('usePts').checked = form.usePts;
   $('ptsIn').value = form.points;
   $('dateIn').value = tx ? tx.date : (date || todayStr());
@@ -1853,6 +1874,8 @@ document.addEventListener('click', e => {
   const sh = e.target.closest('[data-shift]');
   if (sh) { const s = db.shifts.find(x => x.id === sh.dataset.shift); if (s) viaDay(() => openShift(s)); return; }
   if (e.target.closest('[data-add-shift]')) { const ds = selDay; viaDay(() => openShift(null, ds)); return; }
+  // ＋収入 = シフトの入力(バイト先が未登録なら、ふつうの収入の入力)
+  if (e.target.closest('[data-add-income]')) { const ds = selDay; viaDay(() => db.jobs.length ? openShift(null, ds) : openSheet(null, ds, 'income')); return; }
   const ar = e.target.closest('[data-add-rec]');
   if (ar) { const ds = selDay; viaDay(() => openSheet(null, ds, ar.dataset.addRec || 'expense')); return; }
   const rc = e.target.closest('[data-receive]');
@@ -2064,26 +2087,40 @@ function renderDay() {
   const pays = payrollsIn(ymOf(ds)).filter(p => p.payDate === ds);
   const recs = sortTx(onDay(ds));
   $('dayTitle').textContent = dayLabel(ds);
-  // その日の合計
-  const exp = sum(recs, 'expense'), inc = sum(recs, 'income');
+  const d = new Date(ds + 'T00:00:00');
+  $('dayHead').textContent = `RECEIPT ・ ${ds.replace(/-/g, '.')} ${['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][d.getDay()]}`;
+
+  // 収入 = その日に働いた分(シフトの見込み) + シフト以外の収入。
+  // 給料日の振込は働いた日にもう数えているので、二重には数えない
+  const exp = sum(recs, 'expense');
   const shiftPay = sh.reduce((s, x) => s + shiftCalc(x).total, 0);
-  $('daySum').innerHTML = `
-    <div><div class="l">支出</div><div class="v">${yen(exp)}</div></div>
-    <div><div class="l">収入</div><div class="v in">${inc ? '+' + yen(inc) : yen(0)}</div></div>
-    <div><div class="l">シフト(見込み)</div><div class="v">${sh.length ? yen(shiftPay) : '—'}</div></div>`;
-  let h = pays.map(payItem).join('');
+  const otherInc = recs.reduce((s, t) => s + (t.type === 'income' && !t.payroll ? t.amount : 0), 0);
+  const inc = shiftPay + otherInc, net = inc - exp;
+
+  let h = pays.map(p => `<li>${payItem(p)}</li>`).join('');
   // 先の日付なら、その日のサブスク引き落とし予定
-  if (ds > todayStr()) h += subsDueOn(ds).map(s => `<div class="pay-item"><div><b>${esc(s.name)} の引き落とし予定</b><small>${PAY[s.pay] || ''}から自動で記録</small></div><div class="r"><span class="mono">−${yen(s.amount)}</span></div></div>`).join('');
+  if (ds > todayStr()) h += subsDueOn(ds).map(s => `<li class="r-line" style="cursor:default">
+    <span class="r-name"><span>${esc(s.name)}<span class="sub-l"> 引き落とし予定</span></span><span class="lead"></span></span>
+    <span class="r-amt mono">${yen(s.amount)}</span><span class="r-memo">${PAY[s.pay] || ''}から自動で記録</span></li>`).join('');
+  // シフト = 収入の行
   h += sh.map(s => {
     const j = jobById(s.jobId), c = shiftCalc(s);
-    const when = c.unit ? `${c.count}回 × ${yen(c.wage)}${c.transport ? ` ＋交通費${yen(c.transport)}` : ''}` : s.hours != null ?`${hoursLabel(c.work)}${c.night ? ` うち深夜${hoursLabel(c.night)}` : ''}` : `${s.start}–${s.end}${s.breakMin ? ` 休憩${s.breakMin}分` : ''}`;
-    return `<button class="shift" data-shift="${s.id}" aria-label="${esc(j ? j.name : '')} ${hoursLabel(c.work)} ${yen(c.total)}、タップして編集">
-      <i style="background:${jobColor(j)}"></i>
-      <span><b>${esc(j ? j.name : '(削除したバイト先)')}${j && ratesOf(j).length > 1 ? `<span style="font-weight:500;color:var(--ink-2)"> ・ ${esc(rateOf(j, s.rateId).name)}</span>` : ''}</b><small class="mono">${when}${s.memo ? ` ・ ${esc(s.memo)}` : ''}</small></span>
-      <span class="amt mono">${yen(c.total)}<small>${c.unit ? `${c.count}回` : hoursLabel(c.work)}</small></span></button>`;
+    const when = c.unit ? `${c.count}回 × ${yen(c.wage)}${c.transport ? ` ＋交通費${yen(c.transport)}` : ''}`
+      : s.hours != null ? `${hoursLabel(c.work)}${c.night ? ` うち深夜${hoursLabel(c.night)}` : ''}${c.transport ? ` ＋交通費${yen(c.transport)}` : ''}`
+      : `${s.start}–${s.end}${s.breakMin ? ` 休憩${s.breakMin}分` : ''}`;
+    const rate = j && ratesOf(j).length > 1 ? ` ・ ${rateOf(j, s.rateId).name}` : '';
+    return `<li><button class="r-line" data-shift="${s.id}" aria-label="シフト ${esc(j ? j.name : '')} ${yen(c.total)}、タップして編集">
+      <span class="r-name"><span><i class="jdot" style="background:${jobColor(j)}"></i>${esc(j ? j.name : '(削除したバイト先)')}<span class="sub-l">${esc(rate)}</span></span><span class="lead"></span></span>
+      <span class="r-amt mono in">+${yen(c.total)}</span>
+      <span class="r-memo">シフト ・ ${when}${s.memo ? ` ・ ${esc(s.memo)}` : ''}</span></button></li>`;
   }).join('');
-  if (recs.length) h += `<ul class="r-lines">${recs.map(t => receiptLine(t, false)).join('')}</ul>`;
-  $('dayBody').innerHTML = h || '<div class="day-empty">この日の記録はまだありません。<br>上のボタンから入力できます。</div>';
+  h += recs.map(t => receiptLine(t, false)).join('');
+  $('dayBody').innerHTML = h || '<li class="day-empty"><span class="mono">— NO ITEMS —</span>上の「＋ 支出」「＋ 収入」から入力できます</li>';
+
+  $('daySum').innerHTML = `
+    <div class="row2"><span>支出</span><span class="mono">${yen(exp)}</span></div>
+    <div class="row2 in"><span>収入${shiftPay ? '<small>シフトの見込みを含む</small>' : ''}</span><span class="mono">+${yen(inc)}</span></div>
+    <div class="row2 total"><span>差引</span><span class="mono" style="color:${net < 0 ? 'var(--over)' : 'var(--ink)'}">${net > 0 ? '+' : ''}${yen(net)}</span></div>`;
 }
 
 // 日付をタップ → その日のシートを開く。そこから入力したら、閉じたあとこのシートに戻る
@@ -2184,7 +2221,8 @@ function openShift(s, date) {
   else fillTimesFrom(sf.jobId);
   $('shiftMemo').value = s ? (s.memo || '') : '';
   $('shiftDel').hidden = !s;
-  $('shiftTitle').textContent = s ? 'シフトを編集' : 'シフトを追加';
+  $('shiftTitle').textContent = s ? 'シフトを編集' : '収入を記録(シフト)';
+  $('otherIncome').hidden = !!s;
   $('shiftSave').textContent = s ? '更新する' : 'シフトを記録';
   paintShift();
   showPanel('shiftSheet');
@@ -2268,6 +2306,12 @@ $('shiftSave').addEventListener('click', () => {
   render();
   const job = jobById(d.jobId), p = payroll(job, (() => { const ym = ymOf(d.date); return Number(d.date.slice(8)) <= Math.min(job.closeDay, daysIn(ym)) ? ym : shiftYM(ym, 1); })());
   toast(`${yen(c.total)} ・ ${md(p.payDate)}の給料は ${yen(p.amount)} の見込み`);
+});
+// シフト以外の収入は、ふつうの収入の入力へ切り替える(日のシートへの戻り先はそのまま)
+$('otherIncome').addEventListener('click', () => {
+  const ds = $('shiftDate').value || todayStr();
+  hidePanel('shiftSheet', true);
+  setTimeout(() => openSheet(null, ds, 'income-other'), calm() ? 0 : 180);
 });
 $('shiftDel').addEventListener('click', () => {
   if (!sf.id || !confirm('このシフトを削除しますか?')) return;
