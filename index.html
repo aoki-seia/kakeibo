@@ -160,7 +160,6 @@ input { font: inherit; color: inherit; }
 .r-head { text-align: center; font-size: 11px; color: var(--ink-3); letter-spacing: .18em; padding-bottom: var(--s4); border-bottom: 1px dashed var(--rule); }
 .r-lines { list-style: none; margin: 0; padding: var(--s2) 0; }
 .r-line { width: 100%; display: grid; grid-template-columns: 3.4em 1fr auto; align-items: baseline; gap: var(--s2); padding: 9px 0; text-align: left; min-height: 44px; }
-.r-line:active { opacity: .55; }
 .r-time { font-size: 12px; color: var(--ink-3); }
 .r-name { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
 .r-name span:first-child { font-weight: 600; white-space: nowrap; }
@@ -535,6 +534,23 @@ body { overflow-x: clip; }
 .cal { touch-action: pan-y; will-change: transform; }
 .month-nav .icon-btn { background: var(--paper); border-radius: 50%; box-shadow: var(--lift); -webkit-backdrop-filter: var(--glass); backdrop-filter: var(--glass); color: var(--ink); }
 .month-nav { gap: 8px; }
+
+/* ===== 押している場所を白い枠で示す ===== */
+:root { --press-ring: 0 0 0 2px #fff, 0 0 0 3.5px rgba(28,49,119,.32), 0 8px 18px -8px rgba(28,49,119,.45); }
+@media (prefers-color-scheme: dark) { :root { --press-ring: 0 0 0 2px #fff, 0 0 0 5px rgba(255,255,255,.14); } }
+.cell, .chip, .sub, .pay button, .pill, .key, .save, .tab, .add, .seg button, .r-line, .shift, .job-row, .icon-btn,
+.owe-strip, .primary, .btn, .ce-sub, .ce-name, .grip, .link, .acc > summary, .day-add .pill, .mini {
+  transition: box-shadow .12s ease, transform .12s var(--ease), background .15s, color .15s;
+}
+.r-line, .shift, .job-row, .ce-name { border-radius: var(--r-sm); }
+.cell:active, .chip:active, .sub:active, .pay button:active, .pill:active, .key:active, .save:active, .tab:active, .add:active,
+.seg button:active, .r-line:active, .shift:active, .job-row:active, .icon-btn:active, .owe-strip:active, .primary:active,
+.btn:active, .ce-sub:active, .ce-name:active, .grip:active, .link:active, .acc > summary:active, .mini:active {
+  box-shadow: var(--press-ring); opacity: 1;
+}
+/* カレンダーで選んでいる日は白い枠で囲んだまま */
+.cell[aria-pressed="true"] { box-shadow: inset 0 0 0 2px #fff, 0 0 0 1px rgba(28,49,119,.28), 0 6px 14px -8px rgba(28,49,119,.4); }
+@media (prefers-color-scheme: dark) { .cell[aria-pressed="true"] { box-shadow: inset 0 0 0 2px #fff; } }
 
 /* トースト */
 .toast { position: fixed; left: 50%; bottom: calc(var(--safe-b) + 92px); transform: translate(-50%, 12px); background: var(--ink); color: var(--solid); padding: 10px 18px; border-radius: 99px; font-size: 14px; font-weight: 600; opacity: 0; transition: opacity .2s, transform .25s var(--ease); z-index: 50; pointer-events: none; white-space: nowrap; }
@@ -931,7 +947,7 @@ const isMove = t => t.type === 'transfer' || t.type === 'points' || t.type === '
 // !!! 保存キー KEY は絶対に変えない。変えるとスマホに入っているデータが読めなくなる !!!
 // データの形を変えるときは SCHEMA を1つ上げて、MIGRATIONS に「古い形 → 新しい形」の変換を足す。
 const KEY = 'pocket-kakeibo.v1';
-const APP_VERSION = '2026.12.04-5';
+const APP_VERSION = '2026.12.04-6';
 const SCHEMA = 5;
 const MIGRATIONS = {
   // v1 → v2: カテゴリ設定・口座まわりを追加(足りない値は withDefaults で補う)
@@ -2497,6 +2513,9 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController) $('updateBar').hidden = false; });
 }
 $('updateBtn').addEventListener('click', () => location.reload());
+
+// iPhoneのSafariは、これがないと「押している間」の見た目(:active)が出ない
+document.addEventListener('touchstart', () => {}, { passive: true });
 
 runSubscriptions();
 render();
