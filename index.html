@@ -533,6 +533,19 @@ body { overflow-x: clip; }
 /* 画面の切り替え */
 .view.on { animation: viewIn .42s var(--sheet-ease) both; }
 @keyframes viewIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+/* 戻る(左から)・進む(右から)のときは横にすべり込む */
+main[data-dir="back"] .view.on { animation-name: viewFromLeft; }
+main[data-dir="fwd"] .view.on { animation-name: viewFromRight; }
+@keyframes viewFromLeft { from { opacity: 0; transform: translateX(-36px); } to { opacity: 1; transform: none; } }
+@keyframes viewFromRight { from { opacity: 0; transform: translateX(36px); } to { opacity: 1; transform: none; } }
+/* 端からスワイプしたときの「‹ ›」の印 */
+.edge-ind { position: fixed; top: 50%; left: 6px; z-index: 70; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; pointer-events: none;
+  opacity: 0; transform: translate(0, -50%) scale(.7); transition: opacity .2s, background .15s, color .15s;
+  background: var(--paper); color: var(--ink); box-shadow: var(--lift); -webkit-backdrop-filter: var(--glass); backdrop-filter: var(--glass); }
+.edge-ind svg { width: 20px; height: 20px; }
+.edge-ind[data-side="fwd"] { left: auto; right: 6px; }
+.edge-ind[data-side="fwd"] svg { transform: rotate(180deg); }
+.edge-ind.ready { background: var(--accent); color: var(--accent-ink); }
 
 /* 下のバー: 選んだタブへすべって動くガラスの光 */
 .dock-inner { position: relative; }
@@ -966,7 +979,7 @@ const isMove = t => t.type === 'transfer' || t.type === 'points' || t.type === '
 // !!! 保存キー KEY は絶対に変えない。変えるとスマホに入っているデータが読めなくなる !!!
 // データの形を変えるときは SCHEMA を1つ上げて、MIGRATIONS に「古い形 → 新しい形」の変換を足す。
 const KEY = 'pocket-kakeibo.v1';
-const APP_VERSION = '2026.12.04-7';
+const APP_VERSION = '2026.12.04-8';
 const SCHEMA = 5;
 const MIGRATIONS = {
   // v1 → v2: カテゴリ設定・口座まわりを追加(足りない値は withDefaults で補う)
@@ -1799,17 +1812,87 @@ function moveTabInd(instant) {
 }
 addEventListener('resize', () => moveTabInd(true));
 
-function go(name) {
+// opts.pop: 戻る/進むで来たとき(履歴を増やさない) / opts.dir: 'back' | 'fwd'(スライドの向き)
+function go(name, opts = {}) {
   const changed = tab !== name;
   tab = name;
   if (viewYM > maxYM()) viewYM = curYM();
-  document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + tab));
+  if (changed && !opts.pop) { navIdx++; history.pushState({ tab: name, i: navIdx }, ''); }
+  const main = document.querySelector('main');
+  if (opts.dir) { main.dataset.dir = opts.dir; clearTimeout(go.t); go.t = setTimeout(() => delete main.dataset.dir, 500); }
+  else delete main.dataset.dir;
+  document.querySelectorAll('.view').forEach(v => { v.style.transform = ''; v.classList.toggle('on', v.id === 'v-' + tab); });
   const navTab = tab === 'charts' ? 'home' : tab;
   document.querySelectorAll('.tab').forEach(b => { if (b.dataset.go === navTab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   moveTabInd();
   if (changed) window.scrollTo({ top: 0, behavior: 'instant' });
   render();
 }
+
+// ---------- 画面の行き来(戻る・進む) ----------
+// タブを切り替えるたびに履歴を残し、端からのスワイプで戻る/進む
+let navIdx = 0;
+history.replaceState({ tab: 'home', i: 0 }, '');
+addEventListener('popstate', e => {
+  const s = e.state; if (!s || !s.tab) return;
+  const dir = s.i < navIdx ? 'back' : 'fwd';
+  navIdx = s.i;
+  go(s.tab, { pop: true, dir });
+});
+// 開いているシートを閉じる(閉じたら true)
+function closeTopSheet() {
+  const p = openPanel(); if (p) { hidePanel(p); return true; }
+  if (moveOpen()) { closeMove(); return true; }
+  if (sheetOpen()) { closeSheet(); return true; }
+  return false;
+}
+function navBack() { if (closeTopSheet()) return; if (navIdx > 0) history.back(); }
+function navFwd() { if (openPanel() || moveOpen() || sheetOpen()) return; history.forward(); }
+
+(() => {
+  const EDGE = 28, GO = 80;
+  const ind = document.createElement('div');
+  ind.className = 'edge-ind'; ind.setAttribute('aria-hidden', 'true');
+  ind.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>';
+  document.body.appendChild(ind);
+  let st = null;
+  addEventListener('touchstart', e => {
+    if (e.touches.length !== 1) return;
+    const x = e.touches[0].clientX;
+    const side = x <= EDGE ? 'back' : x >= innerWidth - EDGE ? 'fwd' : null;
+    st = side ? { side, x0: x, y0: e.touches[0].clientY, pull: 0, lock: null } : null;
+  }, { passive: true });
+  addEventListener('touchmove', e => {
+    if (!st) return;
+    const t = e.touches[0], dx = t.clientX - st.x0, dy = t.clientY - st.y0;
+    if (st.lock === null && Math.abs(dx) + Math.abs(dy) > 10) st.lock = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+    if (st.lock !== 'x') return;
+    st.pull = Math.max(0, st.side === 'back' ? dx : -dx);
+    const p = Math.min(1, st.pull / GO);
+    ind.dataset.side = st.side;
+    ind.classList.toggle('ready', st.pull >= GO);
+    ind.style.opacity = String(p);
+    ind.style.transform = `translate(${(st.side === 'back' ? 1 : -1) * Math.min(st.pull, 120) * .35}px, -50%) scale(${.7 + .3 * p})`;
+    // 開いているシートがなければ、画面も少しだけ指についてくる
+    if (!(openPanel() || moveOpen() || sheetOpen())) {
+      const v = document.querySelector('.view.on');
+      if (v) v.style.transform = `translateX(${(st.side === 'back' ? 1 : -1) * Math.min(st.pull, 140) * .3}px)`;
+    }
+  }, { passive: true });
+  const end = () => {
+    if (!st) return;
+    const ok = st.lock === 'x' && st.pull >= GO, side = st.side;
+    st = null;
+    ind.style.opacity = '0'; ind.classList.remove('ready');
+    const v = document.querySelector('.view.on');
+    if (v && v.style.transform) {
+      if (!ok && !calm()) v.animate([{ transform: v.style.transform }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.34,1.36,.64,1)' });
+      v.style.transform = '';
+    }
+    if (ok) side === 'back' ? navBack() : navFwd();
+  };
+  addEventListener('touchend', end); addEventListener('touchcancel', end);
+})();
 
 // カレンダー: 月をスライドして切り替える
 function slideMonth(dir) {
@@ -1838,7 +1921,11 @@ function springBack() {
 }
 (() => {
   const cal = $('cal'); let x0 = 0, y0 = 0, dx = 0, t0 = 0, lock = null, swiped = false;
-  cal.addEventListener('touchstart', e => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; dx = 0; lock = null; t0 = performance.now(); }, { passive: true });
+  cal.addEventListener('touchstart', e => {
+    const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; dx = 0; t0 = performance.now();
+    // 画面の端から始まったら「戻る/進む」に任せる
+    lock = x0 <= 28 || x0 >= innerWidth - 28 ? 'edge' : null;
+  }, { passive: true });
   cal.addEventListener('touchmove', e => {
     const t = e.touches[0], ddx = t.clientX - x0, ddy = t.clientY - y0;
     if (lock === null && Math.abs(ddx) + Math.abs(ddy) > 8) lock = Math.abs(ddx) > Math.abs(ddy) * 1.2 ? 'x' : 'y';
